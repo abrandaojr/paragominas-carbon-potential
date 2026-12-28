@@ -1,4 +1,6 @@
 'use strict';
+/* The build stamps each file address with its version, so a browser never mixes an old file with a new one */
+const V = new URL(document.currentScript.src).search;
 const $ = id => document.getElementById(id), E = CarbonWorth, C = Charts, esc = C.esc;
 const num = (n, d = 0) => new Intl.NumberFormat('en-US', { maximumFractionDigits: d, minimumFractionDigits: 0 }).format(n);
 const sig = n => { const a = Math.abs(n); if (a < 1000) return Math.round(n); const k = Math.pow(10, Math.floor(Math.log10(a)) - 2); return Math.round(n / k) * k; };
@@ -297,9 +299,9 @@ function inputs(keys) {
   return `<details class="adjust"><summary>Change the assumptions</summary><div><div class="inputs">${keys.map(k => `<label>${k === 'source' ? 'Clearing record' : E.labels[k]}${k === 'source' ? `<select data-p="source"><option value="prodes" ${params.source === 'prodes' ? 'selected' : ''}>PRODES</option><option value="gfw" ${params.source === 'gfw' ? 'selected' : ''}>Global Forest Watch</option></select>` : `<input data-p="${k}" type="number" inputmode="decimal" step="any" min="${E.limits[k][0]}" max="${E.limits[k][1]}" value="${params[k]}">`}<small>${HELP[k]}</small></label>`).join('')}</div><p class="error-text" role="alert"></p><p style="margin-top:14px"><button type="button" data-do="defaults">Restore starting values</button></p></div></details>`;
 }
 function compute() { result = E.compute(stats, meta, params); }
-async function loadTable() { if (!table) { const r = await fetch('data/counterfactuals.json'); if (!r.ok) throw Error('The stress test did not load. Check the connection and try again.'); table = await r.json(); } if (!whole()) cf = E.counterfactuals(stats, table); }
+async function loadTable() { if (!table) { const r = await fetch('data/counterfactuals.json' + V); if (!r.ok) throw Error('The stress test did not load. Check the connection and try again.'); table = await r.json(); } if (!whole()) cf = E.counterfactuals(stats, table); }
 function show(n) {
-  layer = n; document.querySelectorAll('.chips [data-layer]').forEach(b => b.setAttribute('aria-pressed', b.dataset.layer === n)); const l = LAYERS[n], c = meta.colors[n], u = 'data/map_' + n + '.png';
+  layer = n; document.querySelectorAll('.chips [data-layer]').forEach(b => b.setAttribute('aria-pressed', b.dataset.layer === n)); const l = LAYERS[n], c = meta.colors[n], u = 'data/map_' + n + '.png' + V;
   if (image) map.removeLayer(image);
   image = L.imageOverlay(u, meta.image_bounds, { opacity: .82, className: 'data', alt: l.t }).addTo(map); outline.bringToFront(); if (picked) picked.bringToFront();
   $('legend').innerHTML = `<b>${l.t}</b>` + l.k.map(([i, t]) => `<span><i style="background:${c[i]}"></i>${t}</span>`).join('') + (l.x ? `<span>${l.x}</span>` : '');
@@ -404,13 +406,13 @@ function methodsText() {
 
 async function init() {
   if (!window.Worker || !window.DecompressionStream) throw Error('This browser is too old for the analysis. Use a current version of Chrome, Edge, Firefox or Safari.');
-  const r = await fetch('data/pilot.json'); if (!r.ok) throw Error('The municipal results did not load.'); meta = await r.json(); stats = meta.stats;
-  const q = await fetch('data/story.json'); if (!q.ok) throw Error('The municipal results did not load.'); story = await q.json(); compute(); problem();
+  const r = await fetch('data/pilot.json' + V); if (!r.ok) throw Error('The municipal results did not load.'); meta = await r.json(); stats = meta.stats;
+  const q = await fetch('data/story.json' + V); if (!q.ok) throw Error('The municipal results did not load.'); story = await q.json(); compute(); problem();
   map = L.map('map', { scrollWheelZoom: false, zoomSnap: .25 }); L.control.scale().addTo(map);
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(map);
   outline = L.geoJSON(meta.boundary, { style: { color: '#252A2D', weight: 1.5, fillOpacity: 0 } }).addTo(map); map.fitBounds(outline.getBounds(), { padding: [10, 10] });
   $('deep').innerHTML = SECTIONS.map(([i, t]) => `<details class="deep" data-deep="${i}"><summary>${t}</summary><div></div></details>`).join(''); draw(); show('risk');
-  worker = new Worker('worker.js'); worker.onmessage = ({ data }) => { if (data.type === 'progress') say(data.text); if (data.type === 'analysis' && data.request === request) finish(data.stats); if (data.type === 'error' && data.request === request) { say(data.message, true); busy(false); } };
+  worker = new Worker('worker.js' + V); worker.onmessage = ({ data }) => { if (data.type === 'progress') say(data.text); if (data.type === 'analysis' && data.request === request) finish(data.stats); if (data.type === 'error' && data.request === request) { say(data.message, true); busy(false); } };
   worker.onerror = () => { say('The local analysis stopped. Reload the page and try again.', true); busy(false); }; worker.postMessage({ type: 'init', meta });
   $('deep').addEventListener('toggle', async e => { const d = e.target; if (!d.dataset.deep || !d.open) return; if (d.dataset.deep === 'test') { fill(d); try { await loadTable(); } catch (x) { d.lastElementChild.innerHTML = `<p class="error-text">${x.message}</p>`; return; } } fill(d); }, true);
   document.addEventListener('click', e => { const l = e.target.closest('[data-layer]'), d = e.target.closest('[data-do]'); if (l) { show(l.dataset.layer); if (l.closest('#deep')) $('map').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' }); }

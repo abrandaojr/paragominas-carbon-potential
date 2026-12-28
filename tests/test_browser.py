@@ -73,6 +73,8 @@ with sync_playwright() as p:
     first = [u for _, u, _ in sent if '.bin.gz' in u]
     ok('page opens without an account and loads no analysis grid at first', not first)
     ok('no sign-in, password or key field', page.locator('input[type=password], input[type=email]').count() == 0)
+    own = [u for _, u, _ in sent if u.startswith(URL) and u.split('?')[0].endswith(('app.js', 'engine.js', 'charts.js', 'worker.js', 'style.css', 'identity.css', '.json')) ]
+    ok('every page file carries the same version, so old and new files never mix', len(own) >= 8 and len({u.partition('?v=')[2] for u in own}) == 1 and '?v=' in own[0])
     body = page.locator('main').evaluate('e => e.textContent')
     ok('page draws without broken values', not any(x in body for x in ('NaN', 'undefined', 'Infinity', 'null')))
     ok('four parts, from the problem and the answer to the details', page.locator('main > section').count() == 4)
