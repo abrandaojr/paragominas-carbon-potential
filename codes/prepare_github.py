@@ -9,12 +9,16 @@ PROJECT=Path(__file__).resolve().parents[1]
 ROOT=PROJECT.parents[2]
 SOURCE=PROJECT/'outputs/site/dist'
 DEST=PROJECT/'outputs/github_site'
+# Drop files the current build no longer has, then relink any file that changed.
+for old in DEST.rglob('*'):
+    if old.is_file() and old.name!='.nojekyll' and not (SOURCE/old.relative_to(DEST)).exists():old.unlink()
 for source in SOURCE.rglob('*'):
     if not source.is_file():continue
     relative=source.relative_to(SOURCE)
     if '.git' in relative.parts or '.openai' in relative.parts:continue
     target=DEST/relative
     target.parent.mkdir(parents=True,exist_ok=True)
+    if target.exists() and not target.samefile(source):target.unlink()
     if not target.exists():os.link(source,target)
     assert hashlib.sha256(source.read_bytes()).digest()==hashlib.sha256(target.read_bytes()).digest(),relative
 (DEST/'.nojekyll').touch()

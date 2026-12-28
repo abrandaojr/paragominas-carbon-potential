@@ -1,89 +1,199 @@
-"""Exercise real browser interactions against the running static preview."""
+"""Exercise the running site in a real browser. Usage: test_browser.py [url] [record.json]"""
+import io
+import json
+import sys
+import zipfile
+from datetime import datetime, timezone
 from pathlib import Path
-import io,json,zipfile
+
 from playwright.sync_api import sync_playwright
 
-PROJECT=Path(__file__).resolve().parents[1]
-checks=[]
-def record(name):checks.append(name);print(name,flush=True)
-def kml(rings):
-    outer='<outerBoundaryIs><LinearRing><coordinates>'+rings[0]+'</coordinates></LinearRing></outerBoundaryIs>'
-    holes=''.join('<innerBoundaryIs><LinearRing><coordinates>'+r+'</coordinates></LinearRing></innerBoundaryIs>' for r in rings[1:])
-    return ('<kml xmlns="http://www.opengis.net/kml/2.2"><Placemark><Polygon>'+outer+holes+'</Polygon></Placemark></kml>').encode()
-outer='-47.75,-3.2 -47.65,-3.2 -47.65,-3.1 -47.75,-3.1 -47.75,-3.2'
-hole='-47.73,-3.18 -47.67,-3.18 -47.67,-3.12 -47.73,-3.12 -47.73,-3.18'
+URL = sys.argv[1] if len(sys.argv) > 1 else 'http://127.0.0.1:8791/'
+OUT = Path(sys.argv[2]) if len(sys.argv) > 2 else None
+META = json.loads((Path(__file__).resolve().parents[1] / 'outputs/site/dist/data/pilot.json').read_text())
+checks = []
+
+
+def ok(name, passed=True):
+    assert passed, name
+    checks.append(name)
+    print('ok', name, flush=True)
+
+
+def box(w, s, e, n):
+    return f'{w},{s} {e},{s} {e},{n} {w},{n} {w},{s}'
+
+
+def ring(kind, c):
+    return f'<{kind}><LinearRing><coordinates>{c}</coordinates></LinearRing></{kind}>'
+
+
+def poly(outer, *holes):
+    return '<Polygon>' + ring('outerBoundaryIs', outer) + ''.join(ring('innerBoundaryIs', h) for h in holes) + '</Polygon>'
+
+
+def kml(*polys):
+    return ('<kml xmlns="http://www.opengis.net/kml/2.2"><Document>' + ''.join(f'<Placemark>{p}</Placemark>' for p in polys) + '</Document></kml>').encode()
+
+
+def kmz(**files):
+    b = io.BytesIO()
+    with zipfile.ZipFile(b, 'w', zipfile.ZIP_DEFLATED) as z:
+        for n, d in files.items():
+            z.writestr(n + '.kml', d)
+    return b.getvalue()
+
+
+A, HOLE, B = box(-47.75, -3.2, -47.65, -3.1), box(-47.73, -3.18, -47.67, -3.12), box(-47.70, -3.2, -47.60, -3.1)
 
 with sync_playwright() as p:
-    browser=p.firefox.launch(headless=True)
-    page=browser.new_page(viewport={'width':1280,'height':720},device_scale_factor=3)
-    errors=[];requests=[]
-    page.on('pageerror',lambda e:errors.append(str(e)))
-    page.on('request',lambda r:requests.append((r.method,r.url)))
-    page.goto('http://127.0.0.1:8765')
-    page.wait_for_function('document.getElementById("upload").disabled === false',timeout=60000)
-    assert page.locator('.method-card').count()==6
-    page.wait_for_function('document.querySelector(".leaflet-image-layer") !== null',timeout=60000)
-    municipal_area=page.locator('#metric-area').inner_text()
-    record('Municipality, six methodology gates and observed source statistics loaded')
-    # Display inspection only; fixed owner dimensions and metadata.
-    from PIL import Image
-    page.locator('#territorio').scroll_into_view_if_needed()
-    image=Image.open(io.BytesIO(page.screenshot()))
-    assert image.size==(3840,2160)
-    image.save(PROJECT/'work/desktop_preview.png',dpi=(600,600))
-    page.locator('[data-filter="arr"]').click();assert page.locator('.method-card').count()==3
-    page.locator('[data-filter="all"]').click()
-    page.locator('#growth').fill('0');assert page.locator('.method-card').nth(2).locator('.scenario-number').inner_text()=='0'
-    page.locator('#defaults').click();record('Method filters and scenario sensitivity')
-    for layer in ['prodes','gfw','land']:
-        page.locator('[data-layer="'+layer+'"]').click()
-    record('Map layer switching')
-    def upload(name,buffer):
-        page.locator('#upload').set_input_files({'name':name,'mimeType':'application/octet-stream','buffer':buffer})
-        page.wait_for_function('document.getElementById("upload").disabled === false',timeout=60000)
-    upload('boundary.kml',kml([outer]));assert 'Recorte calculado' in page.locator('#status').inner_text()
-    simple=float(page.locator('#metric-area').inner_text().replace('.','').replace(',','.'))
-    upload('with_hole.kml',kml([outer,hole]));assert 'Recorte calculado' in page.locator('#status').inner_text()
-    with_hole=float(page.locator('#metric-area').inner_text().replace('.','').replace(',','.'))
-    assert 0<with_hole<simple
-    record('KML polygon clipping and interior-hole exclusion')
-    buf=io.BytesIO()
-    with zipfile.ZipFile(buf,'w',zipfile.ZIP_DEFLATED) as z:z.writestr('doc.kml',kml([outer]))
-    upload('boundary.kmz',buf.getvalue());assert page.locator('#metric-area').inner_text()==format(int(simple),',').replace(',','.')
-    record('KMZ produces the same pixel area as KML')
-    # Full municipality through the same upload engine must match cached statistics.
-    equality=page.evaluate('''async()=>{const w=new Worker('worker.js');return await new Promise((resolve,reject)=>{w.onmessage=({data})=>{if(data.type==='ready')w.postMessage({type:'analyze',request:999,polygons:geographicPolygons(meta.boundary.geometry)});if(data.type==='analysis'){w.terminate();resolve(data.stats);}if(data.type==='error')reject(Error(data.message));};w.postMessage({type:'init',meta,palette});});}''')
-    baseline=json.loads((PROJECT/'outputs/site/dist/data/pilot.json').read_text())
-    assert all(abs(equality['land_ha'][i]-baseline['land_ha'][i])<.001 for i in range(1,8))
-    for year in baseline['annual']:
-        for source in ['prodes_ha','gfw_ha']:
-            if baseline['annual'][year][source] is None:assert equality['annual'][year][source] is None
-            else:assert abs(equality['annual'][year][source]-baseline['annual'][year][source])<.001
-    record('Uploaded municipal boundary reproduces every cached class and annual source total')
-    upload('outside.kml',kml(['0,0 1,0 1,1 0,1 0,0']));assert 'não intersecta' in page.locator('#status').inner_text()
-    upload('broken.kml',b'<kml><bad>');assert 'XML' in page.locator('#status').inner_text()
-    upload('point.kml',b'<kml><Placemark><Point><coordinates>-47,-3</coordinates></Point></Placemark></kml>');assert 'não contém polígonos' in page.locator('#status').inner_text()
-    record('Outside-pilot, malformed XML and non-polygon rejection')
-    page.locator('#reset').click();assert page.locator('#metric-area').inner_text()==municipal_area
-    with page.expect_download() as d:page.locator('#download').click()
-    report=json.loads(Path(d.value.path()).read_text())
-    assert report['certified_potential'] is None
-    assert report['status']=='exploratory_screening_not_certified'
-    assert len(report['scenarios']['rows'])==6
-    record('JSON exports sources, assumptions, limitations and null certified output')
-    page.locator('.history summary').click()
-    with page.expect_download() as d:page.locator('#csv').click()
-    assert len(Path(d.value.path()).read_text().splitlines())==26
-    record('CSV exports 25 annual observations for both sources')
-    page.set_viewport_size({'width':390,'height':844})
-    assert page.evaluate('document.documentElement.scrollWidth<=window.innerWidth')
-    assert page.locator('#upload').is_visible()
-    page.locator('#example').click()
-    page.wait_for_function('document.getElementById("status").textContent.startsWith("Recorte calculado")',timeout=60000)
-    record('390 px viewport without horizontal page overflow; example workflow functional')
-    assert not [r for r in requests if r[0] in ('POST','PUT')]
-    assert not errors,errors
-    record('No page errors or upload POST/PUT requests')
-    browser.close()
+    browser = p.firefox.launch()
+    ctx = browser.new_context(viewport={'width': 1280, 'height': 800}, accept_downloads=True)   # no cookies, no account
+    page = ctx.new_page()
+    errors, sent = [], []
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    page.on('request', lambda r: sent.append((r.method, r.url, r.post_data)))
 
-(PROJECT/'outputs/browser_checks.json').write_text(json.dumps({'checks':checks,'passed':len(checks),'viewport_mobile_width':390,'independent_review':False},indent=2))
+    def ready(pg):
+        pg.goto(URL)
+        pg.wait_for_selector('html[data-ready]', timeout=60000)
+
+    def upload(name, data):
+        page.set_input_files('#file', {'name': name, 'mimeType': 'application/octet-stream', 'buffer': data})
+        page.wait_for_function("!document.getElementById('file').disabled", timeout=90000)
+        return page.locator('#status').inner_text()
+
+    def export(kind):
+        page.click('#tab-decide')
+        with page.expect_download() as d:
+            page.click(f'[data-do={kind}]')
+        return Path(d.value.path()).read_text(encoding='utf-8-sig')
+
+    state = lambda: page.evaluate('() => JSON.parse(JSON.stringify(stats))')
+    ready(page)
+    first = [u for _, u, _ in sent if '.bin.gz' in u]
+    ok('page opens without an account and loads no analysis grid at first', not first)
+    ok('no sign-in, password or key field', page.locator('input[type=password], input[type=email]').count() == 0)
+    for s in ('land', 'change', 'protect', 'restore', 'test', 'money', 'decide'):
+        page.click('#tab-' + s)
+        page.wait_for_timeout(150)
+        assert page.locator('#panel h2').first.inner_text().strip()
+        body = page.locator('#panel').inner_text()
+        assert not any(x in body for x in ('NaN', 'undefined', 'Infinity')), s
+    ok('all seven steps draw without broken values')
+    page.click('#tab-change')
+    ok('source agreement shows every cause found', page.locator('.causes li').count() == sum(v > 0 for v in META['stats']['agreement_ha']))
+    for k in ('prodes', 'gfw', 'overlap'):
+        page.click(f'#panel [data-layer={k}]')
+        page.wait_for_function(f"document.querySelector('.leaflet-image-layer').src.includes('map_{k}')")
+    ok('map switches between PRODES, Global Forest Watch and agreement')
+    page.focus('#tab-land')
+    page.keyboard.press('ArrowRight')
+    ok('steps move with the arrow keys', page.evaluate('document.activeElement.id') == 'tab-protect')
+
+    # Accepted boundaries
+    upload('one.kml', kml(poly(A)))
+    one = state()['pixels']
+    ok('one polygon is analyzed', one > 100000)
+    s = state()
+    ok('land classes add up to the pixels counted', abs(sum(s['land_ha']) - s['pixels'] * .09) < .1)
+    o = s['overlap_ha']
+    ok('agreement causes add up to both sources', abs(sum(s['agreement_ha']) - (o['prodes'] + o['gfw'] - o['both'])) < .1)
+    upload('hole.kml', kml(poly(A, HOLE)))
+    ok('a hole is removed from the count', abs(state()['pixels'] / one - .64) < .001)
+    msg = upload('twice.kml', kml(poly(A), poly(A)))
+    ok('a duplicate polygon counts once and is reported', state()['pixels'] == one and 'duplicate' in msg)
+    upload('overlap.kml', kml(poly(A), poly(B)))
+    ok('overlapping polygons count the shared land once', abs(state()['pixels'] / one - 1.5) < .001)
+    upload('zipped.kmz', kmz(doc=kml(poly(A))))
+    ok('KMZ gives the same count as KML', state()['pixels'] == one)
+    msg = upload('small.kml', kml(poly(box(-47.700, -3.150, -47.698, -3.148))))
+    ok('a small polygon gets an error warning', state()['pixels'] < 100 * 11 and 'relative error' in msg)
+    upload('one.kml', kml(poly(A)))
+
+    # Rejected boundaries keep the previous result
+    cases = {
+        'outside the municipality': ('x.kml', kml(poly(box(-60, -3, -59.9, -2.9))), 'outside Paragominas'),
+        'less than one map cell': ('x.kml', kml(poly(box(-47.7000, -3.1500, -47.69998, -3.14998))), 'smaller than one'),
+        'crossed lines': ('x.kml', kml(poly('-47.75,-3.2 -47.65,-3.1 -47.65,-3.2 -47.75,-3.1 -47.75,-3.2')), 'crosses itself'),
+        'open ring': ('x.kml', kml(poly('-47.75,-3.2 -47.65,-3.2 -47.65,-3.1 -47.75,-3.1')), 'not closed'),
+        'invalid coordinates': ('x.kml', kml(poly('-47.75,-3.2 abc,-3.2 -47.65,-3.1 -47.75,-3.2')), 'invalid coordinates'),
+        'point only': ('x.kml', b'<kml xmlns="http://www.opengis.net/kml/2.2"><Placemark><Point><coordinates>-47,-3</coordinates></Point></Placemark></kml>', 'no polygons'),
+        'broken file': ('x.kml', b'<kml><Placemark>', 'damaged'),
+        'external entity': ('x.kml', b'<!DOCTYPE a [<!ENTITY b SYSTEM "file:///etc/passwd">]><kml/>', 'external entities'),
+        'broken KMZ': ('x.kmz', b'not a zip', 'damaged'),
+        'KMZ with several files': ('x.kmz', kmz(a=kml(poly(A)), b=kml(poly(B))), 'several KML'),
+        'other format': ('x.geojson', b'{}', 'Choose a KML'),
+        'more than 20,000 points': ('x.kml', kml(poly(' '.join(f'{-47.7 + i / 1e6},-3.1' for i in range(20001)) + ' -47.7,-3.1')), '20,000 points'),
+        'more than 10 MB': ('x.kml', b' ' * 10485761, '10 MB'),
+        'KMZ that expands past 25 MB': ('x.kmz', kmz(doc=b' ' * 26214401), '25 MB'),
+    }
+    for n, (f, d, want) in cases.items():
+        got = upload(f, d)
+        ok(f'rejected with a reason: {n}', want in got and state()['pixels'] == one)
+
+    # Assumptions and exports
+    volumes = lambda: page.evaluate('() => allMethods().map(m => m.net)')
+    base = volumes()
+    page.click('#tab-protect')
+    page.click('.adjust summary')
+    page.fill('[data-p=effect]', '10')
+    page.keyboard.press('Tab')
+    page.wait_for_timeout(300)
+    ok('changing an assumption changes the result', volumes() != base)
+    page.fill('[data-p=effect]', '900')
+    page.keyboard.press('Tab')
+    page.wait_for_timeout(200)
+    ok('an impossible assumption is refused with a message', 'Enter a value' in page.locator('.adjust .error-text').inner_text())
+    page.click('[data-do=defaults]')
+    ok('defaults come back', volumes() == base)
+    page.click('.adjust summary') if page.locator('.adjust').get_attribute('open') is None else None
+    page.select_option('[data-p=source]', 'gfw')
+    page.wait_for_timeout(300)
+    ok('switching the clearing record changes the baseline', volumes() != base)
+    page.click('[data-do=defaults]')
+    raw = export('json')
+    doc = json.loads(raw)
+    text = json.dumps(doc).lower()
+    ok('JSON export has sources, assumptions and limits', all(k in text for k in ('sources', 'assumptions', 'limits')))
+    ok('JSON export leaves out the boundary', '-47.75' not in raw and '"coordinates"' not in raw)
+    table = export('csv')
+    ok('CSV export has annual rows for both sources and the agreement causes', 'source agreement 2016-2025' in table and '2025' in table and 'PRODES' in table)
+
+    # Municipal boundary through the upload path
+    g = META['boundary'].get('geometry', META['boundary'])
+    parts = [g['coordinates']] if g['type'] == 'Polygon' else g['coordinates']
+    line = lambda r: ' '.join(f'{x},{y}' for x, y in r)
+    upload('municipality.kml', kml(*[poly(line(r[0]), *[line(h) for h in r[1:]]) for r in parts]))
+    m, r = state(), META['stats']
+    gap = max([abs(a - b) for k in ('land_ha', 'agreement_ha') for a, b in zip(m[k], r[k])] + [abs(m['overlap_ha'][k] - r['overlap_ha'][k]) for k in ('prodes', 'gfw', 'both')])
+    print('largest gap, hectares:', round(gap, 2))
+    ok('uploading the municipal boundary gives the municipal totals', gap < 1)
+
+    # Privacy
+    site = URL.split('/')[2]
+    ok('nothing was sent: only GET requests, no body', all(a == 'GET' and not c for a, _, c in sent))
+    hosts = {u.split('/')[2] for _, u, _ in sent if u.startswith('http')}
+    ok('outside requests go only to OpenStreetMap tiles', all(h == site or h.endswith('openstreetmap.org') for h in hosts))
+
+    # Phone
+    phone = browser.new_context(viewport={'width': 390, 'height': 844}, has_touch=True).new_page()
+    phone.on('pageerror', lambda e: errors.append(str(e)))
+    ready(phone)
+    for s in ('land', 'change', 'protect', 'restore', 'test', 'money', 'decide'):
+        phone.click('#tab-' + s)
+        phone.wait_for_timeout(150)
+        assert phone.evaluate('document.documentElement.scrollWidth') <= 390, s
+    phone.click('#sample')
+    phone.wait_for_function("document.getElementById('area-name').textContent === 'Sample area'", timeout=60000)
+    ok('phone: no sideways scrolling in any step and the sample area works')
+
+    # Memory: twelve analyses in a row
+    for _ in range(12):
+        upload('one.kml', kml(poly(A)))
+    ok('twelve more uploads in a row keep the same count', state()['pixels'] == one)
+    ok('no page errors', not errors)
+    browser.close()
+if OUT:
+    OUT.write_text(json.dumps({'url': URL, 'date': datetime.now(timezone.utc).isoformat(timespec='seconds'), 'passed': len(checks), 'checks': checks, 'independent_review': False}, indent=1) + '\n')
+print(len(checks), 'browser checks passed')

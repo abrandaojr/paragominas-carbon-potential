@@ -1,63 +1,51 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="en-US">
 <head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Explore cenários de conservação e restauração em Paragominas. Compare MapBiomas, PRODES e GFW e analise um limite KML ou KMZ.">
-  <title>Carbono territorial | Paragominas</title>
-  <link rel="stylesheet" href="vendor/leaflet.css"><link rel="stylesheet" href="identity.css"><link rel="stylesheet" href="style.css">
-  <script defer src="vendor/leaflet.js"></script><script defer src="vendor/turf.js"></script><script defer src="vendor/jszip.js"></script>
-  <script defer src="engine.js"></script><script defer src="app.js"></script>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StandScope AI | Forest carbon evidence for Paragominas, Brazil</title>
+<meta name="description" content="Upload a KML or KMZ boundary in Paragominas, Brazil, and see the forest, the clearing record, the carbon under five crediting methods and the value in US dollars.">
+<meta name="theme-color" content="#173C34">
+<link rel="icon" type="image/png" href="icon.png">
+<link rel="preload" href="vendor/sourcesans3-semibold.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="vendor/leaflet.css"><link rel="stylesheet" href="identity.css"><link rel="stylesheet" href="style.css">
+<script defer src="vendor/leaflet.js"></script><script defer src="engine.js"></script><script defer src="charts.js"></script><script defer src="app.js"></script>
 </head>
 <body>
-<header class="masthead"><a class="brand" href="#inicio">Carbono territorial<span>Paragominas · Pará</span></a><nav aria-label="Navegação principal"><a href="#territorio">Território</a><a href="#metodologias">Metodologias</a><a href="#fontes">PRODES × GFW</a><a href="#premissas">Premissas</a></nav><span class="prototype">Protótipo de triagem</span></header>
-<main id="inicio">
-  <section class="intro"><div><p class="eyebrow">PILOTO MUNICIPAL · IBGE 1505502</p><h1>Explore o potencial.<br>Confira as premissas.</h1><p class="lead">Conservação e restauração em uma mesma leitura territorial. Compare cenários, examine as fontes e recorte sua área.</p></div><div class="intro-side"><span class="label">Área em análise</span><h2 id="area-name">Paragominas</h2><p id="scope-description">Todo o município · limite IBGE 2024</p><button id="download" class="secondary" disabled>Baixar análise JSON</button></div></section>
-  <div class="notice"><strong>Dados territoriais reais. Volumes de carbono exploratórios.</strong><span>Os cálculos usam premissas editáveis e não implementam integralmente as metodologias. Potencial certificável e elegibilidade permanecem pendentes.</span></div>
-  <div id="status" class="status" role="status" aria-live="polite">Preparando a base territorial…</div>
-  <section id="territorio" class="workspace">
-    <div class="map-column"><div class="section-line"><h2>Leia o território</h2><span>Dados até 2025</span></div>
-      <div class="map-toolbar" role="group" aria-label="Camada do mapa"><button class="active" data-layer="land" aria-pressed="true">Cobertura 2025</button><button data-layer="prodes" aria-pressed="false">PRODES 2008–2025</button><button data-layer="gfw" aria-pressed="false">GFW 2001–2025</button></div>
-      <div id="map" aria-label="Mapa interativo da área de análise"></div>
-      <div id="map-legend" class="legend"></div><p class="caption">Limite IBGE 2024. Mapas reamostrados em BR_BDC_2, 30 m. Visualização simplificada; a análise usa a grade completa. Norte para cima.</p>
-    </div>
-    <aside class="upload-panel"><p class="eyebrow">SUA ÁREA</p><h2>Suba um limite</h2><p>Receba a mesma leitura para a parte do seu polígono que está em Paragominas.</p>
-      <label class="dropzone" id="dropzone" for="upload"><span class="upload-mark" aria-hidden="true">+</span><strong>Escolher KML ou KMZ</strong><span>ou solte o arquivo aqui</span><small>Até 10 MB · apenas polígonos</small><input type="file" id="upload" accept=".kml,.kmz" disabled></label>
-      <p class="privacy">Seu arquivo é processado neste navegador. O limite enviado não é armazenado em servidor.</p>
-      <div class="upload-actions"><button id="example" class="secondary" disabled>Testar área de exemplo</button><button id="reset" class="text-button" disabled>Voltar ao município</button></div>
-      <p id="upload-detail" class="caption">O exemplo é um recorte geométrico de demonstração, sem vínculo com imóvel cadastrado.</p>
-    </aside>
+<a class="skip" href="#story">Skip to results</a>
+<header class="bar">
+  <a class="brand" href="./" aria-label="StandScope AI, start over"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#mark"/></svg><span>StandScope <b>AI</b></span></a>
+  <p class="place">Paragominas, Pará, Brazil</p>
+  <button id="about" class="plain" type="button">Methods and sources</button>
+</header>
+<svg width="0" height="0" class="defs" aria-hidden="true"><clipPath id="lens"><circle cx="32" cy="32" r="22"/></clipPath><symbol id="mark" viewBox="0 0 64 64"><circle cx="32" cy="32" r="28" fill="none" stroke="currentColor" stroke-width="5"/><g clip-path="url(#lens)" fill="currentColor"><rect x="15" y="31" width="9.6" height="40" rx="4.8"/><rect x="27.2" y="15" width="9.6" height="56" rx="4.8"/><rect x="39.4" y="24" width="9.6" height="47" rx="4.8"/></g></symbol></svg>
+<main>
+  <section class="lead">
+    <h1 id="headline">What can the forest in Paragominas credibly sell as carbon?</h1>
+    <p id="answer">Loading the municipal results.</p>
   </section>
-  <section class="metrics" aria-label="Indicadores territoriais">
-    <article><span>Área analisada na grade</span><strong id="metric-area">…</strong><small>ha dentro de Paragominas</small></article>
-    <article><span>Formação florestal em 2025</span><strong id="metric-forest">…</strong><small>MapBiomas · classe 3</small></article>
-    <article><span>Pastagem com floresta em 1985</span><strong id="metric-restoration">…</strong><small>ha para investigar restauração</small></article>
-    <article><span>Potencial certificável</span><strong class="word">Pendente</strong><small>exige evidências adicionais</small></article>
-  </section>
-  <section id="metodologias" class="section"><div class="section-heading"><div><p class="eyebrow">COMPARAÇÃO DE ABORDAGENS</p><h2>Uma área, caminhos distintos</h2></div><div class="tabs" role="group" aria-label="Filtrar metodologias"><button class="active" data-filter="all" aria-pressed="true">Todas</button><button data-filter="redd" aria-pressed="false">Conservação</button><button data-filter="arr" aria-pressed="false">Restauração</button></div></div>
-    <p class="section-summary">Os números abaixo são cenários comuns de triagem vinculados a cada abordagem. <strong>Não são resultados oficiais de aplicação das metodologias.</strong> Metodologias alternativas não devem ser somadas.</p>
-    <div id="methods" class="method-grid"></div>
-    <p class="caption">Valores iguais entre abordagens usam deliberadamente as mesmas premissas físicas. Diferenças reais exigem os dados e procedimentos específicos de cada metodologia. Degradação evitada não está quantificada.</p>
-  </section>
-  <section id="fontes" class="section evidence-section"><div class="section-heading"><div><p class="eyebrow">SENSIBILIDADE À FONTE</p><h2>PRODES e GFW contam histórias diferentes</h2></div><label class="inline-label">Início da janela<select id="history-start"><option>2008</option><option>2010</option><option selected>2016</option><option>2021</option></select></label></div>
-    <p>A mesma janela nominal de anos, o mesmo fator de emissão e os mesmos descontos. Mudamos apenas a série de perda observada para mostrar como ela afeta o cenário de conservação.</p>
-    <div class="source-grid"><article><span class="label">INPE · PRODES</span><h3>Desmatamento mapeado</h3><strong id="prodes-loss">…</strong><span class="unit">ha/ano · média da janela</span><div class="source-total"><span>Cenário de emissões evitadas</span><b id="prodes-carbon">…</b></div><p>Corte de floresta segundo o domínio e os critérios do PRODES Amazônia. Ano de monitoramento, não ano civil.</p></article>
-      <article><span class="label">UMD / GFW · HANSEN</span><h3>Perda de cobertura arbórea</h3><strong id="gfw-loss">…</strong><span class="unit">ha/ano · média da janela</span><div class="source-total"><span>Cenário de emissões evitadas</span><b id="gfw-carbon">…</b></div><p>Perda em pixels com cobertura arbórea ≥30% em 2000. Pode incluir fogo e outras perturbações; não equivale a desmatamento permanente.</p></article></div>
-    <div class="source-note"><strong id="source-difference">Comparação em preparação</strong><span>A diferença entre fontes não é um intervalo de confiança. Séries históricas municipais não substituem linhas de base oficiais nem previsões de risco.</span></div>
-    <details class="history"><summary>Consultar série anual e definições</summary><p>Áreas cartográficas em grade de 30 m, sem ajuste amostral de precisão. A base anual PRODES utilizada começa em 2008; anos anteriores ficam sem valor. Os períodos PRODES e GFW não são temporalmente idênticos. Não há atribuição causal das perdas.</p><div class="table-wrap"><table><thead><tr><th>Ano nominal</th><th>PRODES (ha)</th><th>GFW (ha)</th></tr></thead><tbody id="annual-rows"></tbody></table></div><button id="csv" class="secondary">Baixar série CSV</button></details>
-  </section>
-  <section id="premissas" class="section"><div class="section-heading"><div><p class="eyebrow">CENÁRIO EDITÁVEL</p><h2>Veja o que move o resultado</h2></div><button id="defaults" class="text-button">Restaurar premissas</button></div><p>Valores iniciais de demonstração, sem calibração local de carbono. Edite as hipóteses; não os interprete como medições ou parâmetros oficiais.</p>
-    <form id="parameters" class="parameters">
-      <label>Horizonte do cenário (anos)<input id="years" type="number" min="1" max="100" step="1" value="20"></label>
-      <label>Fonte histórica para conservação<select id="source"><option value="prodes">PRODES</option><option value="gfw">GFW / Hansen</option></select></label>
-      <label>Emissão por perda florestal (tCO₂e/ha)<input id="emission" type="number" min="0" max="2000" value="150"></label>
-      <label>Fração de perda evitada (%)<input id="efficacy" type="number" min="0" max="100" value="60"></label>
-      <label>Pastagem candidata a restaurar (%)<input id="restoration" type="number" min="0" max="100" value="25"></label>
-      <label>Remoção média adicional (tCO₂e/ha/ano)<input id="growth" type="number" min="0" max="50" step="0.1" value="6"></label>
-      <label>Desconto agregado ilustrativo (%)<input id="deduction" type="number" min="0" max="100" value="20"></label>
-      <div class="parameter-note"><strong>Sem dupla contagem</strong><span>Conservação e restauração usam classes territoriais distintas. Nenhuma soma de metodologias é apresentada como oferta de créditos.</span></div>
-    </form><p id="parameter-error" role="alert" class="error"></p>
-    <details><summary>Como os cenários são calculados</summary><div class="formula"><p><strong>Conservação</strong><br>Menor valor entre floresta atual e perda histórica média × anos, multiplicado por emissão por hectare, fração evitada e fator após desconto.</p><p><strong>Restauração</strong><br>Pastagem de 2025 sobre formação florestal em 1985 × fração restaurada × remoção média adicional × anos × fator após desconto.</p><p>São aproximações lineares de sensibilidade. Não simulam curvas de crescimento, mortalidade, saturação, alocação de risco ou atualização de linha de base. O desconto agregado não reproduz as deduções de nenhum programa. Incerteza não quantificada.</p></div></details>
-  </section>
-  <section class="section sources"><h2>Fontes e limites de uso</h2><div class="sources-grid"><div><h3>Território observado</h3><ul><li><a href="https://www.ibge.gov.br/geociencias/organizacao-do-territorio/malhas-territoriais/15774-malhas.html" target="_blank" rel="noopener">IBGE · malha municipal 2024</a></li><li><a href="https://brasil.mapbiomas.org/" target="_blank" rel="noopener">MapBiomas · Coleção 11, 1985 e 2025</a></li><li><a href="https://terrabrasilis.dpi.inpe.br/download-de-dados/" target="_blank" rel="noopener">INPE · PRODES Amazônia, versão de 16/10/2026</a></li><li><a href="https://storage.googleapis.com/earthenginepartners-hansen/GFC-2025-v1.13/download.html" target="_blank" rel="noopener">UMD / Hansen · GFC 2025 v1.13, via base utilizada pelo GFW</a></li></ul></div><div><h3>O que ainda falta</h3><p>Histórico de elegibilidade, posse e direitos de carbono, áreas protegidas, sobreposição com projetos, adicionalidade, inventário, linhas de base oficiais, curvas de crescimento e salvaguardas. Pastagem historicamente florestada é uma classe de investigação, sem autorização automática para restauração ou crédito.</p><a href="https://icvcm.org/assessment-status/" target="_blank" rel="noopener">Consultar avaliações por metodologia e versão no ICVCM</a></div></div></section>
-</main><footer><span>Carbono territorial · piloto Paragominas</span><span>Fontes locais processadas em 28/12/2026 · acesso sem cobrança ao usuário</span></footer>
+  <div class="work">
+    <section class="where" aria-label="Map and area">
+      <div class="area">
+        <div><h2 id="area-name">Paragominas</h2><p id="area-note">Whole municipality</p></div>
+        <div class="area-actions">
+          <label class="primary" id="drop" for="file"><span>Upload KML or KMZ</span><input id="file" type="file" accept=".kml,.kmz"></label>
+          <button id="sample" type="button">Try a sample area</button>
+          <button id="reset" type="button" hidden>Back to municipality</button>
+        </div>
+      </div>
+      <p id="status" role="status" aria-live="polite"></p>
+      <div id="map" role="region" aria-label="Map of the selected area"></div>
+      <div id="legend"></div>
+      <p class="note">Your file stays in this browser. The background map comes from OpenStreetMap, whose server receives the region you view.</p>
+    </section>
+    <section class="story" id="story">
+      <div class="steps" role="tablist" aria-label="Investigation steps"></div>
+      <div id="panel" role="tabpanel" tabindex="-1"></div>
+      <div class="move"><button id="prev" type="button">Back</button><button id="next" type="button" class="primary">Next</button></div>
+    </section>
+  </div>
+</main>
+<footer><p><b>StandScope AI</b> is a free screening tool with public data. It does not certify credits, establish land or carbon rights, or give investment advice. No registry, standard body or data provider has reviewed or endorsed it.</p><p>Software, text and the clearing risk model were prepared with AI assistance. No independent human review has taken place. Data processed December 28, 2026.</p></footer>
+<dialog id="methods" aria-labelledby="methods-title"><form method="dialog"><button aria-label="Close">Close</button></form><div id="methods-body"></div></dialog>
+<noscript>StandScope AI needs JavaScript to read the map data in your browser.</noscript>
 </body></html>

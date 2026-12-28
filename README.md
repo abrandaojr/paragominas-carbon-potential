@@ -1,25 +1,64 @@
-# Paragominas carbon screening pilot
+# StandScope AI
 
-Browser-only technical prototype with six methodology entries, municipal analysis, local KML/KMZ clipping and annual PRODES versus GFW/Hansen comparison through 2025. The interface is Portuguese for the owner’s requested Brazilian buyer workflow. Carbon outputs are editable scenarios, not implemented registry methodologies or certified credit estimates. PRODES annual coverage in this delivery starts in 2008; earlier values are unavailable.
+StandScope AI helps a carbon buyer decide whether public evidence justifies a paid project study in Paragominas, Pará, Brazil. It covers the whole municipality or any area uploaded as KML or KMZ. It needs no account, fee or installation.
 
-## Run the GitHub delivery
+**Open the tool:** https://abrandaojr.github.io/paragominas-carbon-potential/
 
-Clone this repository and run `python3 -m http.server 8765 --directory outputs/github_site`. Open `http://localhost:8765`. The ready-to-serve delivery includes the pilot data and browser dependencies. No API key or paid account is needed. Upload analysis covers only the part of a polygon inside Paragominas. GFW/Hansen and PRODES use different forest-loss definitions and monitoring periods.
+## What it shows
 
-The repository contains implementation code, technical tests, provenance and the portable website. Original national source rasters, workstation caches and hosting credentials are excluded. The shared-workspace rebuild below is optional and requires the documented shared inputs. Source-provider conditions and third-party software notices are listed in `docs/third_party.md`.
+| Step | Question | Main result for the municipality |
+|---|---|---|
+| Land | What is on the ground in 2025? | 968,634 hectares of forest at least 10 years old |
+| Change | Where do PRODES and Global Forest Watch agree, where not, and why? | 9% of the loss mapped by either source in 2016–2025 is in both |
+| Protect | What could conservation credit? | 939,000 tCO₂e in 6 years under VM0048 rules; zero under M002 |
+| Restore | What could restoration credit? | 2.35 to 4.27 million tCO₂e in 20 years, depending on the method |
+| Stress test | Would the baseline credit forest that nobody was going to clear? | A 2008–2013 average overstated 2014–2019 clearing by 161% |
+| Dollars | At what price does each method cover its costs? | US$26.03 to US$47.89 per credit, above 2026 market averages |
+| Decision | What evidence is missing? | Eight questions, each with a status and the next request |
 
-## Shared-workspace development
+tCO₂e means metric tons of carbon dioxide equivalent. All credit volumes are screening scenarios. None is certified, and methods for the same land must not be added.
 
-Run `python3 -m http.server 8765 --directory outputs/site/dist` from this project. Open `http://localhost:8765`. The hosted Site is owner-private; its URL and deployment receipt are in `outputs/deployment.json`. No paid service or user subscription is part of the application. Only OpenStreetMap background tiles require a third-party runtime request. Boundary uploads stay in browser memory. The data require about 150 MB of uncompressed browser memory, plus browser overhead.
+## Run it on your computer
 
-Build data with the workspace geospatial interpreter and `codes/build_data.py`; assemble with `codes/build_site.py`. Scripts read shared data and identity tokens. Frontend source files are hardlinked into the distribution. The Sites checkout is `outputs/site`.
+```
+git clone https://github.com/abrandaojr/paragominas-carbon-potential
+cd paragominas-carbon-potential
+python3 -m http.server 8791 --directory outputs/github_site
+```
 
-Run `codes/prepare_github.py` to refresh the portable delivery from the tested Sites distribution. This creates hardlinks and verifies SHA-256 equality without copying source datasets or credentials.
+Open http://127.0.0.1:8791. The folder holds the data and every library the page needs.
 
-Run `node tests/test_engine.js`. Run `tests/test_browser.py` with the workspace geospatial interpreter while port 8765 serves the distribution. Data and browser checks are recorded in `outputs/`.
+## Privacy
 
-The local Drive catalog was searched for Paragominas and PRODES. No catalog match informed inputs. Existing public data in `imazon/01_shared_data` were reused. No unpublished research results or cadastral property data were published.
+The browser reads and clips the boundary on the user's device. The page has no upload address, analytics or cookies. OpenStreetMap servers receive requests for the background map tiles, which reveal the region in view. Exports leave out the boundary.
 
-VM0048/VMD0055, M002, VM0047, Gold Standard A/R and Isometric have explicit evidence gates. ART TREES is outside automatic property-level accounting. All certified-potential fields are null. Shared physical scenarios are intentional. No avoided-degradation result is calculated. No independent methodological release approval is claimed.
+## Test it
 
-This is a technical prototype. If developed into a scientific assessment, `rgov adopt` is available. No research-governance adoption was performed. See `docs/method.md` for limitations.
+```
+node tests/test_engine.js                            # accounting rules
+python tests/test_browser.py http://127.0.0.1:8791/   # real browser, needs Playwright with Firefox
+```
+
+`tests/test_data.py` compares the published grids with the source files, so it needs the original data. Results are in [docs/audit.md](docs/audit.md).
+
+## Rebuild the data
+
+The rebuild reads public files listed in [docs/third_party.md](docs/third_party.md) from the owner's shared data folder. Paths are at the top of `codes/build_layers.py`. Run the steps in this order.
+
+```
+for s in landcover loss prodes tenure biomass; do python codes/build_layers.py $s; done
+python codes/risk_model.py        # clearing risk model and its time-based test
+python codes/counterfactuals.py   # placebo test of REDD+ baselines
+python codes/build_data.py        # grids, maps and municipal statistics
+python codes/build_logo.py
+python codes/build_site.py        # assembles outputs/site/dist
+python codes/prepare_github.py    # copies the site to outputs/github_site
+```
+
+## Documents
+
+- [docs/method.md](docs/method.md): formulas, parameters, sources and limits.
+- [docs/audit.md](docs/audit.md): audit of the first prototype, before and after, decisions, tests, and what is implemented, exploratory or missing.
+- [docs/third_party.md](docs/third_party.md): data and software credits.
+
+AI coding assistance was used to write the code, the text and the logo. No independent scientific review, registry review or approval has taken place.

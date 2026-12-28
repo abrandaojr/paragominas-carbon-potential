@@ -1,103 +1,183 @@
-"""Prepare a browser-only screening cube from shared public data."""
+"""Derive the browser grids, the municipal summary and the map images from the cached layers."""
 from pathlib import Path
-import gzip
-import json
-import math
-import re
-import hashlib
-import numpy as np
-import geopandas as gpd
-import pyogrio
-import rasterio
-from rasterio.warp import reproject, Resampling
-from rasterio.features import rasterize
-from rasterio.transform import from_origin
-from pyproj import CRS, Transformer
-from shapely.ops import transform
-from shapely.geometry import mapping
+import gzip, json
+import numpy as np, geopandas as gpd, rasterio
+from PIL import Image
+from pyproj import CRS
+from rasterio.transform import from_bounds, from_origin
+from rasterio.warp import Resampling, reproject, transform_bounds
+from shapely.geometry import mapping, box
+import csv
 
-PROJECT = Path(__file__).resolve().parents[1]
-ROOT = PROJECT.parents[2]
-SHARED = ROOT / 'imazon/01_shared_data'
-OUT = PROJECT / 'outputs/site/dist/data'
+P = Path(__file__).resolve().parents[1]
+ROOT, L, OUT = P.parents[2], P / 'work/layers', P / 'outputs/site/dist/data'
+S = ROOT / 'imazon/01_shared_data'
 OUT.mkdir(parents=True, exist_ok=True)
-ref_path = ROOT / 'imazon/00_admin/resources/BR_BDC_2.ref'
-ref = dict(line.split(':', 1) for line in ref_path.read_text().splitlines())
-ref = {k.strip(): v.strip() for k,v in ref.items()}
-proj = ('+proj=aea +lat_1={stand ln 1} +lat_2={stand ln 2} +lat_0={origin lat} '
-        '+lon_0={origin long} +x_0={origin X} +y_0={origin Y} +a={major s-ax} '
-        '+b={minor s-ax} +units=m +no_defs').format(**ref)
-crs = CRS.from_proj4(proj)
-municipal = pyogrio.read_dataframe(SHARED / 'ibge/00_raw/municipalities/BR_Municipios_2024.shp',
-                                  where="CD_MUN = '1505502'")
-# The source has no PRJ. Assign SIRGAS 2000 according to IBGE's source documentation.
-municipal = municipal.set_crs('EPSG:4674', allow_override=True)
-geom = municipal.geometry.iloc[0]
-projected = transform(Transformer.from_crs('EPSG:4674', crs, always_xy=True).transform, geom)
-left,bottom,right,top = projected.bounds
-res = 30
-left,bottom = math.floor(left/res)*res,math.floor(bottom/res)*res
-right,top = math.ceil(right/res)*res,math.ceil(top/res)*res
-width,height = int((right-left)/res),int((top-bottom)/res)
-affine = from_origin(left,top,res,res)
-mask = rasterize([(projected,1)],out_shape=(height,width),transform=affine,dtype='uint8')
+G = json.loads((L / 'grid.json').read_text())
+m, PX = G['margin'], .09
+crop = lambda a: np.array(a[..., m:-m, m:-m])
+load = lambda n: crop(np.load(L / f'{n}.npy', mmap_mode='r'))
+ha = lambda a: round(float(np.count_nonzero(a)) * PX, 2)
 
-def read_grid(path):
-    dest=np.full((height,width),255,dtype='uint8')
-    with rasterio.open(path) as src:
-        reproject(rasterio.band(src,1),dest,src_transform=src.transform,src_crs=src.crs,
-                  dst_transform=affine,dst_crs=crs,src_nodata=src.nodata,dst_nodata=255,
-                  resampling=Resampling.nearest,num_threads=4)
-    return dest
+mask = load('mask') > 0
+mb, prodes, gfw, old = load('mapbiomas'), load('prodes'), load('gfw'), load('prodes_before2008') > 0
+flags, risk, agb = load('flags'), load('risk'), load('agb')
+residual, authorized = load('prodes_residual') > 0, load('authorized') > 0
+model = json.loads((P / 'outputs/risk_model.json').read_text())
 
-print('Reading MapBiomas',flush=True)
-current=read_grid(SHARED/'mapbiomas_collection11/00_raw/brazil_coverage-col11_2025.tif')
-past=read_grid(SHARED/'mapbiomas_collection11/00_raw/brazil_coverage_1985.tif')
-land=np.full((height,width),4,dtype='uint8')
-land[np.isin(current,[4,5,6,49,11,12,29,32,50])]=6
-land[np.isin(current,[26,33])]=7
-land[current==15]=3
-land[(current==15)&(past==3)]=2
-land[current==3]=1
-land[np.isin(current,[0,255])]=5
-land[mask==0]=0
-del current,past
-print('Reading GFW/Hansen',flush=True)
-gfc=SHARED/'hansen_gfc/00_raw/GFC-2025-v1.13'
-gfw=read_grid(gfc/'lossyear.vrt')
-cover=read_grid(gfc/'treecover2000.vrt')
-gfw[cover<30]=0
-gfw[cover==255]=255
-del cover
-gfw[mask==0]=0
-print('Reading PRODES polygons',flush=True)
-prodes_path=SHARED/'prodes_brazil/00_raw/2026-10-19/yearly_deforestation_biome_amazonia_v20261016.zip'
-prodes=pyogrio.read_dataframe('/vsizip/'+str(prodes_path),bbox=geom.bounds)
-print('PRODES fields',list(prodes.columns),len(prodes),flush=True)
-year_col=next(c for c in prodes.columns if c.lower()=='year')
-prodes=prodes[(prodes[year_col]>=2001)&(prodes[year_col]<=2025)].copy()
-first_prodes_year=int(prodes[year_col].min())
-prodes=prodes.to_crs(crs)
-prodes['geometry']=prodes.geometry.intersection(projected)
-prodes=prodes[~prodes.geometry.is_empty]
-years=[(g,int(y)-2000) for g,y in zip(prodes.geometry,prodes[year_col])]
-loss=rasterize(years,out_shape=(height,width),transform=affine,dtype='uint8',fill=0)
-loss[mask==0]=0
-print('Compressing browser cube',flush=True)
-for name,data in [('land',land),('prodes',loss),('gfw',gfw)]:
-    with gzip.open(OUT/f'{name}.bin.gz','wb',compresslevel=6) as f:f.write(data.tobytes())
-annual={str(y):{'prodes_ha':float(np.count_nonzero(loss==y-2000)*.09) if y>=first_prodes_year else None,
-               'gfw_ha':float(np.count_nonzero(gfw==y-2000)*.09)} for y in range(2001,2026)}
-meta={'municipality':'Paragominas','ibge':'1505502','official_area_ha':float(municipal.AREA_KM2.iloc[0])*100,
-      'grid':{'width':width,'height':height,'left':left,'top':top,'resolution':res,'crs':'BR_BDC_2','proj4':proj},
-      'land_ha':[float(np.count_nonzero(land==i)*.09) for i in range(8)],'annual':annual,
-      'boundary':{'type':'Feature','properties':{'name':'Paragominas','code':'1505502'},'geometry':mapping(geom)},
-      'bounds':list(geom.bounds),'captured':'2026-12-28',
-      'first_prodes_year':first_prodes_year,
-      'source_versions':{'mapbiomas':'Collection 11, 1985 and 2025','prodes':f'Amazon forest polygons, v20261016, annual coverage {first_prodes_year}–2025',
-                         'gfw':'Hansen GFC-2025 v1.13, tree cover 2000 >=30%, observations 2001–2025'},
-      'prodes_exact_vector_annual_ha':{str(y):float(prodes.loc[prodes[year_col]==y].geometry.area.sum()/10000) for y in range(2001,2026)},
-      'processing':'30 m BR_BDC_2 grid; nearest-neighbour MapBiomas and Hansen; PRODES rasterized by pixel centre. Map-derived areas, not sampling-adjusted estimates. No legal or methodological eligibility assessment.',
-      'reference_sha256':hashlib.sha256(ref_path.read_bytes()).hexdigest()}
-(OUT/'pilot.json').write_text(json.dumps(meta,ensure_ascii=False,separators=(',',':')))
-print(json.dumps({'width':width,'height':height,'land_ha':meta['land_ha'],'annual_2025':annual['2025']}),flush=True)
+forest = mb == 3
+now = mb[40]
+stable = load('risk_forest') & mask              # forest in every year 2016-2025 and never mapped as cleared
+stable &= forest[31:].all(0)
+evidence = forest.any(0) | old | (prodes > 0)    # land once mapped as forest
+recent = forest[31:].any(0) | (prodes >= 16)     # forest or clearing within the last ten years
+native = np.isin(mb, [4, 5, 6, 11, 12, 29, 32, 49, 50]).sum(0) >= 5
+past = now == 15
+land = np.full(mask.shape, 6, 'uint8')
+land[np.isin(now, [4, 5, 6, 11, 12, 29, 32, 49, 50])] = 7
+land[np.isin(now, [26, 31, 33])] = 8
+land[now == 3] = 2
+land[stable] = 1
+land[past & evidence & ~recent & ~native] = 3
+land[past & evidence & recent & ~native] = 4
+land[past & (~evidence | native)] = 5
+land[np.isin(now, [0, 255])] = 9
+land[~mask] = 0
+risk[land != 1] = 0
+gfw[~mask] = 0
+prodes[~mask] = 0
+bits = np.where(mask, flags & 63, 0).astype('uint8') | (authorized & mask) * np.uint8(64) | (residual & mask) * np.uint8(128)
+
+# Agreement between the sources, 2016-2025. Each pixel gets the first cause that applies, in this order.
+from scipy.ndimage import binary_dilation, label
+p_, g_ = (prodes >= 16) & (prodes <= 25), (gfw >= 16) & (gfw <= 25)
+beside = lambda a: binary_dilation(a, np.ones((3, 3)), 2)   # within two pixels
+both_ = p_ & g_
+lag = prodes.astype('int16') - gfw
+overlap = np.zeros(mask.shape, 'uint8')
+overlap[both_ & (abs(lag) <= 1)] = 1
+overlap[both_ & (abs(lag) > 1)] = 2
+raw = load('hansen_loss')
+r_ = p_ & ~g_
+overlap[r_] = 5                                             # no cause found, or tree cover below 30% in 2000
+overlap[r_ & beside(both_)] = 4
+overlap[r_ & (raw > 0) & (raw < 16)] = 3
+r_ = g_ & ~p_
+seen = old | ((prodes > 0) & (prodes < 16))
+steps = [(6, seen), (9, residual | (load('prodes_small') > 0)), (8, beside(p_)), (7, now == 3)]
+for code, q in steps:
+    overlap[r_ & q] = code
+    r_ &= ~q
+lab, _ = label(r_, np.ones((3, 3)))
+small = r_ & (np.bincount(lab.ravel())[lab] * PX < 6.25)
+overlap[small] = 9
+overlap[r_ & ~small] = 10
+overlap[~mask] = 0
+del lab, raw
+
+H, W = mask.shape
+ch, cw = -(-H // 3), -(-W // 3)
+pad = np.full((ch * 3, cw * 3), np.nan, 'float32')
+pad[:H, :W] = np.where(land == 1, agb, np.nan)
+with np.errstate(all='ignore'):
+    import warnings; warnings.simplefilter('ignore')
+    coarse = np.nanmean(pad.reshape(ch, 3, cw, 3), axis=(1, 3))
+coarse = np.nan_to_num(np.clip(np.rint(coarse / 2), 1, 255), nan=0).astype('uint8')
+
+files = {}
+for n, a in [('land', land), ('prodes', prodes), ('gfw', gfw), ('flags', bits), ('risk', risk), ('overlap', overlap), ('biomass', coarse)]:
+    raw = gzip.compress(a.tobytes(), 9, mtime=0)
+    (OUT / f'{n}.bin.gz').write_bytes(raw)
+    files[n] = len(raw)
+
+share = np.r_[0., model['bins']['pixel_share_of_municipal_clearing']]
+share = share / (share[risk]).sum()
+OPEN = (bits & 7) == 0        # outside conservation units, Indigenous lands, quilombola areas
+CLEAN = (bits & 39) == 0      # also outside federal embargoes
+bio = np.repeat(np.repeat(coarse, 3, 0), 3, 1)[:H, :W] * 2.
+fo = (land == 1) & OPEN
+win = lambda a: (a >= 16) & (a <= 25)
+fl = lambda where: [ha(where & (bits & b > 0)) for b in (1, 2, 4, 8, 16, 32)]
+stats = {'land_ha': [ha(land == i) if i else 0 for i in range(10)],
+         'annual': {str(y): {'prodes_ha': ha(prodes == y-2000) if y >= 2008 else None, 'gfw_ha': ha(gfw == y-2000)} for y in range(2001, 2026)},
+         'overlap_ha': {'prodes': ha(win(prodes)), 'gfw': ha(win(gfw)), 'both': ha(win(prodes) & win(gfw)),
+                        'gfw_only_still_forest': ha(win(gfw) & ~win(prodes) & (now == 3) & mask), 'gfw_only_2016_still_forest': ha((overlap == 7) & (gfw == 16))},
+         'agreement_ha': [ha(overlap == i) if i else 0 for i in range(11)],
+         'forest_flags_ha': fl(land == 1), 'candidate_flags_ha': fl(land == 3), 'flags_ha': fl(mask),
+         'forest_open_ha': ha(fo), 'candidate_open_ha': ha((land == 3) & CLEAN),
+         'risk_share_open': float(share[risk[fo]].sum()),
+         'biomass_open_t_ha': round(float(bio[fo & (bio > 0)].mean()), 2),
+         'authorized_clearing_ha': ha(win(prodes) & authorized), 'residual_ha': ha(residual & mask), 'gfw_missing_ha': ha((gfw == 255) & mask),
+         'pixels': int(mask.sum())}
+# gfw-only pixels still mapped as forest are land classes 1 and 2, so the browser reproduces the test
+
+lags = lag[both_ & mask]
+timing = {'same_year': round(float((lags == 0).mean()), 4), 'within_one_year': round(float((abs(lags) <= 1).mean()), 4), 'prodes_later_by_2_or_more': round(float((lags >= 2).mean()), 4), 'gfw_later_by_2_or_more': round(float((lags <= -2).mean()), 4)}
+# Quantity: ten-year mean, limited to the share of clearing that falls on ten-year forest
+dom = forest[25:35].all(0) & ~old & ~((prodes > 0) & (prodes <= 19)) & mask
+qty = {}
+for n, a in (('prodes', prodes), ('gfw', gfw)):
+    ann = np.array([ha(a == y) for y in range(16, 26)])
+    six = [ann[i:i+6].mean() for i in range(5)]
+    late = (a >= 20) & (a <= 25)
+    q = ha(late & dom) / ha(late)
+    qty[n] = {'mean_ha_yr': round(float(ann.mean()), 1), 'low_ha_yr': round(float(min(six)), 1), 'high_ha_yr': round(float(max(six)), 1),
+              'share_on_ten_year_forest': round(q, 4)}
+fate = now[(prodes >= 16) & (prodes <= 22)]
+u, c = np.unique(fate, return_counts=True)
+fate = {int(k): round(float(v / c.sum()), 4) for k, v in zip(u, c)}
+bench = []
+for a0, a1, t in ((21, 31, 40), (11, 21, 30)):
+    p0 = (mb[a0:a1] == 15).all(0) & mask
+    bench.append({'pasture_years': f'{1985+a0}-{1985+a1-1}', 'forest_in': 1985 + t, 'pasture_ha': ha(p0), 'forest_ha': ha(p0 & forest[t]), 'share': round(ha(p0 & forest[t]) / ha(p0), 4)})
+bi = np.nanpercentile(agb[stable], [5, 50, 95])
+
+boundary = gpd.read_file(S / 'ibge/00_raw/municipalities/BR_Municipios_2024.shp', where="CD_MUN = '1505502'").set_crs(4674, allow_override=True)
+geom = boundary.geometry.iloc[0]
+rnd = lambda q: [rnd(i) for i in q] if isinstance(q[0], (list, tuple)) else [round(q[0], 6), round(q[1], 6)]
+geo = mapping(geom); geo = {'type': geo['type'], 'coordinates': rnd(geo['coordinates'])}
+crs = CRS.from_proj4(G['proj4'])
+aff = from_origin(G['left'], G['top'], 30, 30)
+
+# Map images in Web Mercator, drawn from the analytical grids
+legend = {r['class_id']: r['hex_code'] for r in csv.DictReader((S / 'mapbiomas_collection11/00_raw/legend_code_mapbiomas_brazil_collection_11.csv').open())}
+rgb = lambda x: tuple(int(x[i:i+2], 16) for i in (1, 3, 5))
+bw = transform_bounds(crs, 3857, *rasterio.transform.array_bounds(H, W, aff))
+w3 = 1800; h3 = round(w3 * (bw[3]-bw[1]) / (bw[2]-bw[0]))
+to = from_bounds(*bw, w3, h3)
+# Display classes. Every color is an entry of the MapBiomas Collection 11 palette, used as a color only.
+SHOW = {'land': {1: '3', 2: '4', 3: '15', 4: '50', 5: '21', 6: '39', 7: '11', 8: '33'}, 'prodes': {1: '50', 2: '32', 3: '30'},
+        'gfw': {1: '48', 2: '46', 3: '40', 4: '47'}, 'risk': {1: '84', 2: '15', 3: '32', 4: '30'}, 'overlap': {1: '5', 2: '7', 3: '32', 4: '15', 5: '35', 6: '46'}, 'screens': {1: '12', 2: '7', 3: '24', 4: '35', 5: '5'}}
+COLORS = {n: {k: legend[v].lower() for k, v in c.items()} for n, c in SHOW.items()}
+band = lambda x, edges: np.where(x > 0, np.digitize(x, edges) + 1, 0).astype('uint8')
+screens = np.zeros_like(land)
+for v, b in ((1, 8), (2, 16), (3, 32), (4, 2), (4, 4), (5, 1)):
+    screens[bits & b > 0] = v
+for n, a in {'land': land, 'prodes': band(prodes, [14, 20]), 'gfw': band(np.where(gfw > 25, 0, gfw), [8, 16, 17]), 'risk': band(risk, [10, 18, 19]), 'overlap': np.array([0, 1, 2, 3, 3, 3, 4, 5, 6, 6, 6], 'uint8')[overlap], 'screens': screens}.items():
+    d = np.zeros((h3, w3), 'uint8')
+    reproject(a.astype('uint8'), d, src_transform=aff, src_crs=crs, dst_transform=to, dst_crs=3857, src_nodata=0, dst_nodata=0,
+              resampling=Resampling.max if n in ('prodes', 'gfw') else Resampling.mode)
+    im = Image.fromarray(d, 'P')
+    pal = [0] * 768
+    for k, c3 in COLORS[n].items():
+        pal[k*3:k*3+3] = rgb(c3)
+    im.putpalette(pal)
+    im.save(OUT / f'map_{n}.png', transparency=0, optimize=True)
+    files[f'map_{n}'] = (OUT / f'map_{n}.png').stat().st_size
+ll = transform_bounds(3857, 4326, *bw)
+
+meta = {'municipality': 'Paragominas', 'state': 'Pará', 'ibge': '1505502', 'official_area_ha': G['official_area_ha'],
+        'grid': {'width': W, 'height': H, 'left': G['left'], 'top': G['top'], 'resolution': 30, 'crs': 'BR_BDC_2', 'proj4': G['proj4'],
+                 'biomass_width': cw, 'biomass_height': ch, 'biomass_factor': 3},
+        'image_bounds': [[ll[1], ll[0]], [ll[3], ll[2]]], 'bounds': [round(x, 6) for x in geom.bounds],
+        'boundary': {'type': 'Feature', 'properties': {'name': 'Paragominas'}, 'geometry': geo},
+        'stats': stats, 'risk_pixel_share': [float(f'{x:.6g}') for x in share], 'source_timing': timing, 'risk_bins_pixels': model['bins']['pixels'], 'quantity': qty,
+        'fate_of_clearing_2016_2022': fate, 'natural_regrowth': bench,
+        'biomass_percentiles_t_ha': [round(float(x), 1) for x in bi], 'risk_test': {k: model[k] for k in ('windows', 'test', 'test_forest_ha', 'test_cleared_ha', 'predictors')},
+        'colors': COLORS,
+        'names': G['names'], 'file_bytes': files, 'built': '2026-12-28'}
+v = json.loads((L / 'prodes_vector.json').read_text())
+meta['prodes_vector_ha'] = v
+(OUT / 'pilot.json').write_text(json.dumps(meta, ensure_ascii=False, separators=(',', ':')))
+for k in ('stats', 'source_timing', 'quantity', 'fate_of_clearing_2016_2022', 'natural_regrowth', 'biomass_percentiles_t_ha', 'file_bytes'):
+    print(k, json.dumps({a: b for a, b in meta[k].items() if a != 'annual'} if isinstance(meta[k], dict) else meta[k]))

@@ -1,0 +1,145 @@
+"""Train and test a deforestation risk model, then allocate expected clearing to standing forest.
+
+Design. Six-year windows, matching the validity period in VMD0055. Every predictor uses information
+available at the end of the state year. The model learns on 2014-2019 and is tested on 2020-2025, years
+it has not seen. A distance-to-forest-edge benchmark is tested on the same pixels. The final model
+learns on 2020-2025 and scores the forest standing in 2025.
+This is an independent screening model. It is not Verra's allocated risk map.
+"""
+from pathlib import Path
+import json
+import numpy as np
+from scipy.ndimage import distance_transform_edt, uniform_filter
+from sklearn.ensemble import HistGradientBoostingClassifier
+from sklearn.inspection import permutation_importance
+from sklearn.metrics import average_precision_score, roc_auc_score
+
+P = Path(__file__).resolve().parents[1]
+L, OUT = P / 'work/layers', P / 'outputs'
+M, SEED, WINDOW = 300, 20261228, 6
+NAMES = ['Distance to forest edge', 'Distance to clearing in the previous 5 years', 'Non-forest share within 1 km',
+         'Non-forest share within 5 km', 'Clearing share within 5 km, previous 5 years',
+         'Tree cover loss share within 1 km, previous 3 years', 'Forest age in the land cover record',
+         'Protected or Indigenous land', 'Rural settlement', 'Position east', 'Position north']
+rng = np.random.default_rng(SEED)
+mask = np.load(L / 'mask.npy') > 0
+old = np.load(L / 'prodes_before2008.npy') > 0
+prodes, gfw, flags = (np.load(L / f'{n}.npy') for n in ('prodes', 'gfw', 'flags'))
+mb = np.load(L / 'mapbiomas.npy', mmap_mode='r')
+rows, cols = np.indices(mask.shape, dtype='float32')
+
+
+def share(a, radius):
+    return uniform_filter(a.astype('float32'), 2 * radius + 1, mode='nearest')
+
+
+def state(year):
+    """Standing forest at the end of `year` and its predictors."""
+    forest = np.array(mb[year - 1985]) == 3
+    cleared = old | ((prodes > 0) & (prodes <= year - 2000))
+    ten = np.ones_like(forest)
+    age = np.zeros(forest.shape, 'float32')
+    for i in range(year - 1985 + 1):
+        f = np.array(mb[i]) == 3
+        age = np.where(f, age + 1, 0)
+    ten = age >= 10
+    domain = forest & ten & ~cleared
+    recent = (prodes > year - 2005) & (prodes <= year - 2000)
+    loss = (gfw > year - 2003) & (gfw <= year - 2000)
+    far = distance_transform_edt(~recent) * .03 if recent.any() else np.full(forest.shape, 99.)
+    x = [distance_transform_edt(forest) * .03, far, share(~forest, 16), share(~forest, 83), share(recent, 83),
+         share(loss, 16), age, (flags & 3) > 0, (flags & 8) > 0, cols / 1000, rows / 1000]
+    return domain, [np.asarray(a, 'float32') for a in x]
+
+
+def target(year):
+    return (prodes > year - 2000) & (prodes <= year - 2000 + WINDOW)
+
+
+def draw(domain, y, n=400_000):
+    """All cleared pixels up to n/4 plus random standing forest; weights restore true prevalence."""
+    pos, neg = np.flatnonzero(domain & y), np.flatnonzero(domain & ~y)
+    a, b = rng.choice(pos, min(len(pos), n // 4), False), rng.choice(neg, min(len(neg), n), False)
+    return np.r_[a, b], np.r_[np.full(len(a), len(pos) / len(a)), np.full(len(b), len(neg) / len(b))]
+
+
+def take(x, i):
+    return np.column_stack([a.ravel()[i] for a in x])
+
+
+def learn(x, y, domain):
+    i, w = draw(domain, y)
+    m = HistGradientBoostingClassifier(max_iter=180, learning_rate=.06, max_leaf_nodes=24, min_samples_leaf=400,
+                                       l2_regularization=1., random_state=SEED)
+    return m.fit(take(x, i), y.ravel()[i], sample_weight=w)
+
+
+def score(m, x, i):
+    return m.predict_proba(take(x, i))[:, 1]
+
+
+def edge_model(x, y, domain):
+    d = x[0][domain]
+    cuts = np.unique(np.quantile(d, np.linspace(0, 1, 31)[1:-1]))
+    k = np.digitize(d, cuts)
+    n = np.bincount(k, minlength=len(cuts) + 1)
+    rate = np.bincount(k, y[domain], minlength=len(cuts) + 1) / np.maximum(n, 1)
+    return lambda dd: rate[np.digitize(dd, cuts)]
+
+
+def cells(values, i, size=33):
+    r, c = np.unravel_index(i, mask.shape)
+    k = (r // size).astype('int64') * 10000 + c // size
+    u, j = np.unique(k, return_inverse=True)
+    return np.bincount(j, values)
+
+
+if __name__ == '__main__':
+    da, xa = state(2013)
+    ya = target(2013)
+    model, edge = learn(xa, ya, da), edge_model(xa, ya, da)
+    del xa
+    db, xb = state(2019)
+    yb = target(2019)
+    test = np.flatnonzero(db & mask)
+    truth = yb.ravel()[test]
+    pm, pe = score(model, xb, test), edge(xb[0].ravel()[test])
+    s = rng.choice(len(test), min(1_500_000, len(test)), False)
+    ev = {}
+    obs = cells(truth * .09, test)
+    size = cells(np.full(len(test), .09), test)
+    for name, p in [('ai_model', pm), ('edge_benchmark', pe)]:
+        q = p * truth.sum() / p.sum()  # quantity fixed to the observed total: tests location only
+        est = cells(q * .09, test)
+        top = np.argsort(-p)[:len(p) // 10]
+        ev[name] = {'auc': round(float(roc_auc_score(truth[s], p[s])), 3),
+                    'average_precision': round(float(average_precision_score(truth[s], p[s])), 4),
+                    'share_of_clearing_in_top_tenth': round(float(truth[top].sum() / truth.sum()), 3),
+                    'mean_abs_error_ha_per_1km_cell': round(float(np.abs(est - obs)[size > 10].mean()), 3),
+                    'correlation_1km': round(float(np.corrcoef(est[size > 10], obs[size > 10])[0, 1]), 3)}
+    ev['prevalence'] = round(float(truth.mean()), 5)
+    ev['quantity_ratio_predicted_to_observed'] = round(float(pm.sum() / truth.sum()), 3)
+    j, _ = draw(db & mask, yb, 60_000)
+    imp = permutation_importance(model, take(xb, j), yb.ravel()[j], scoring='roc_auc', n_repeats=3, random_state=SEED)
+    final = learn(xb, yb, db)
+    del xb
+    dc, xc = state(2025)
+    i = np.flatnonzero(dc & mask)
+    p = score(final, xc, i)
+    cuts = np.quantile(p, np.r_[np.linspace(.1, .9, 17), .95, .98, .99])  # 21 risk bins
+    b = np.digitize(p, cuts)
+    n = np.bincount(b, minlength=21)
+    weight = np.bincount(b, p, minlength=21) / n
+    weight = weight / (weight * n).sum()  # each pixel's share of municipal clearing
+    risk = np.zeros(mask.shape, 'uint8')
+    risk.ravel()[i] = b + 1
+    np.save(L / 'risk.npy', risk)
+    np.save(L / 'risk_forest.npy', dc)
+    out = {'windows': {'train': '2014-2019', 'test': '2020-2025', 'final': '2020-2025 applied to forest standing in 2025'},
+           'test': ev, 'test_forest_ha': round(len(test) * .09), 'test_cleared_ha': round(float(truth.sum()) * .09),
+           'predictors': [{'name': a, 'auc_drop': round(float(v), 4)} for a, v in
+                          sorted(zip(NAMES, imp.importances_mean), key=lambda q: -q[1])],
+           'bins': {'pixel_share_of_municipal_clearing': weight.tolist(), 'pixels': n.tolist()},
+           'forest_scored_ha': round(len(i) * .09)}
+    json.dump(out, open(OUT / 'risk_model.json', 'w'), indent=1)
+    print(json.dumps(out, indent=1)[:2600])

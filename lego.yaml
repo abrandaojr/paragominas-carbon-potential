@@ -4,14 +4,14 @@ base: imazon
 identity: owner
 status: active
 theme: Forest carbon screening
-summary: Paragominas pilot with local KML and KMZ screening and PRODES versus GFW sensitivity
+summary: StandScope AI, a free browser tool that screens forest carbon in Paragominas and tests REDD+ baselines
 objective: Help buyers examine territorial evidence and carbon scenarios before project diligence
 okr_status: proposed
 okr_due: 2027-03-31
 key_results:
-  - Working municipal and uploaded-polygon workflows | not measured at task start | 2 functional workflows, proposed
-  - Loss sources available for both workflows | not measured at task start | PRODES and GFW through 2025, proposed
-  - Methodology entries with explicit evidence gates | not measured at task start | 6 of 6, proposed
+  - Methods with their own published rules applied | 0 of 5 in the first prototype | 5 of 5, proposed
+  - Automated checks passed | 11 browser checks in the first prototype | 74 across accounting, data and browser, proposed
+  - Baseline methods tested on areas without projects | 0 | 6, proposed
 studs:
   entry: README.md
   code: codes

@@ -1,0 +1,83 @@
+# Audit, decisions and tests
+
+Date: December 28, 2026. This is a self-assessment by the development workflow. No outside reviewer took part.
+
+## What was wrong in the first prototype, by impact
+
+1. **Every method in a family gave the same number.** VM0048 and M002 shared one formula, and so did the three restoration methods. The rules that separate them were missing.
+2. **Factors had no source.** Emissions of 150 tCO₂e per hectare, 60% effect, 25% enrollment, 6 tCO₂e per hectare a year and a 20% deduction were interface examples.
+3. **Two dates defined restoration land.** Forest in 1985 and pasture in 2025 say nothing about the last 10 years.
+4. **The forest class mixed old and young forest.** It counted 1,218,580 hectares, of which 249,952 fail the ten-year test.
+5. **A conservation scenario ran for 20 years on a past average.** VMD0055 baselines last 6 years.
+6. **Source differences were shown without causes.**
+7. **No prices, costs, designation screens or uncertainty.**
+8. **The interface was in Portuguese and opened with technical controls.**
+
+## Before and after
+
+| Item | First prototype | StandScope AI |
+|---|---|---|
+| Conservation, municipality | 4.22 million tCO₂e in 20 years, same for both methods | VM0048 939,000 and M002 zero, in 6 years |
+| Conservation using Global Forest Watch | 35.2 million tCO₂e | Offered as a sensitivity choice, with a warning about fire and degradation |
+| Restoration, municipality | 5.11 million tCO₂e, same for three methods | VM0047 2.35, Gold Standard 4.27, Isometric 3.79 million |
+| Restoration land | 213,071 hectares, two dates | 313,584 hectares, 41 annual maps and legal screens |
+| Emission factor | 150 tCO₂e per hectare, no source | 456 tCO₂e per hectare, biomass map with field check |
+| Where clearing is likely | Not estimated | Model tested on later years |
+| PRODES and Global Forest Watch | Two totals | Agreement map, ten causes and annual series |
+| Baseline criticism | Not tested | Six methods tested on 627 areas without projects |
+| Dollars | None | Sales, costs, net present value and break-even price |
+| Uncertainty | None | 2,000 cases per method |
+| PRODES release | October 16, 2026 | November 19, 2026 |
+
+## Disagreements and the evidence that settled them
+
+The work was checked from nine simulated points of view: visual storytelling, television journalism, scientific journal, land-change science, satellite monitoring, project development, investment, communities and nongovernmental organizations, and the carbon market. These are checklists. No organization or person took part, reviewed or approved the tool.
+
+| Disagreement | Decision | Evidence |
+|---|---|---|
+| Use Global Forest Watch for the baseline because it shows more loss | PRODES is the starting choice | 45% of Global Forest Watch loss in 2016–2025 is on land PRODES had already mapped as cleared, and 40% is still forest |
+| Let the model set the amount of clearing | The 2016–2025 average sets it | The model predicted 41% of clearing in the test years |
+| Show one headline volume | Each method keeps its own result | The methods set different leakage, uncertainty and buffer rules |
+| Hide the M002 result because it is zero | Shown, with the reason | 90% market leakage factor for beef and soy |
+| Raise forest carbon to the level of undisturbed plots | The map value stays, with a note | The map average lies between logged plots (133.9) and logged and burned plots (88.7 metric tons of carbon per hectare) |
+| Use faster local regrowth from satellite | The published 1.3 stays | The local record mixes old remnants with young forest |
+| Call the volumes credits for sale | "Potentially creditable" | No validation, title or consent exists |
+| Trust one critique of REDD+ | Several methods and the published reply are shown | Baseline errors change sign between 2014 and 2020 |
+
+## Tests run on December 28, 2026
+
+| Test | Result |
+|---|---|
+| Accounting rules, `tests/test_engine.js` | 17 of 17 passed |
+| Data, `tests/test_data.py` | 16 of 16 passed |
+| Browser, `tests/test_browser.py` | 41 of 41 passed |
+| Grid area against the official area | 1,934,255.3 and 1,934,256.5 hectares |
+| PRODES cells against exact polygons, by year | Largest gap 0.338% |
+| 15 clipped areas against an independent program (Rasterio) | No gap |
+| The same areas against exact geometry | Largest gap 0.806% |
+| Municipal boundary uploaded as a file against the municipal totals | Largest gap 0.36 hectare in any class |
+
+The browser test covers holes, duplicates, overlaps, KMZ, small polygons and 14 rejected files: outside the municipality, below one cell, crossed lines, open ring, invalid coordinates, no polygon, broken file, external entity, broken KMZ, several KML files, other format, over 20,000 points, over 10 MB, and KMZ over 25 MB expanded. It also covers assumptions, exports, network requests, arrow keys, a 390-pixel phone width and twelve more analyses in a row.
+
+Not tested: screen readers, Safari, a physical phone, field accuracy of the maps, and use by real buyers.
+
+## Status of each part
+
+**Implemented and tested**
+- Municipal and uploaded-area analysis in the browser
+- Land classes, legal screens, and PRODES and Global Forest Watch agreement with causes
+- Exports in JSON, CSV and print
+
+**Preliminary methodological calculation**
+- VM0047 and Gold Standard, with published rules and regional growth
+
+**Exploratory scenario**
+- VM0048 (independent risk map in place of the official one), M002 and Isometric
+- Stress test, prices, costs and simulated ranges
+
+**Needs data or outside validation**
+- Official VMD0055 allocation from Verra, on paid request
+- Forest inventory, growth plots and control plots
+- Surveys of cattle and of the agents of clearing, to replace leakage assumptions
+- Land title, carbon rights, free, prior and informed consent, biodiversity baseline, and overlap with registered projects and the Pará state program
+- Validation and verification by an accredited body, and an independent scientific review
