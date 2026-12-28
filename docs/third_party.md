@@ -14,7 +14,6 @@ The ready-to-serve pilot includes derived public territorial data and third-part
 - Embargoes and clearing permits, IBAMA. https://dadosabertos.ibama.gov.br/ .
 - Burned area MCD64A1 v6.1, NASA, open data. https://doi.org/10.5067/MODIS/MCD64A1.061 .
 - Roads, Imazon, file of March 16, 2020. Used to train the model; the road map itself is not published here.
-- Opening image: Sentinel-2 scene S2C_22MHB_20260703_0_L2A, July 3, 2026, cropped and brightened. Contains modified Copernicus Sentinel data 2026. https://registry.opendata.aws/sentinel-2-l2a-cogs/ .
 - OpenStreetMap background tiles are requested at runtime. Attribution is displayed on the map. Source terms: https://www.openstreetmap.org/copyright .
 
 ## Software and font

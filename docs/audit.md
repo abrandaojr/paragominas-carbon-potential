@@ -28,7 +28,7 @@ Date: December 28, 2026. This is a self-assessment by the development workflow. 
 | Best plan | None | Likely loss to likely gain, by area protected and by methodology |
 | Dollars | None | Sales, costs, net present value and break-even price |
 | Uncertainty | None | Range on every credit, dollar and model result; map areas state that none is possible |
-| Reading path | Technical controls first | One scrolling story in seven steps, then the area check, then a section for specialists |
+| Reading path | Technical controls first | Verdict, five checks, five methodologies, three next steps, then a section for specialists |
 | PRODES release | October 16, 2026 | November 19, 2026 |
 
 ## Disagreements and the evidence that settled them
@@ -57,6 +57,7 @@ The work was checked from nine simulated points of view: visual storytelling, te
 | Send the buyer to measure carbon first | Test first whether the project can stop clearing | Value of information: US$124,000 against close to zero |
 | Say that no baseline method was right in both periods | Removed | The 95% intervals of matched pixels and synthetic control include zero error in both |
 | Explain every number on each step | One picture, one number and 30 words or fewer; the rest opens with a tap | The owner noted that readers leave in seconds |
+| Seven-step story before the area check | One-page feasibility note, the same for any area | The owner found the story too complex. Project developers screen a site by eligibility, volume, return, risk and next step |
 | Trust one critique of REDD+ | Several methods and the published reply are shown | Baseline errors change sign between 2014 and 2020 |
 
 ## Tests run on December 28, 2026
@@ -65,7 +66,7 @@ The work was checked from nine simulated points of view: visual storytelling, te
 |---|---|
 | Accounting rules, `tests/test_engine.js` | 26 of 26 passed |
 | Data, `tests/test_data.py` | 16 of 16 passed |
-| Browser, `tests/test_browser.py` | 61 of 61 passed, locally and on the public site |
+| Browser, `tests/test_browser.py` | 59 of 59 passed, locally and on the public site |
 | Grid area against the official area | 1,934,255.3 and 1,934,256.5 hectares |
 | PRODES cells against exact polygons, by year | Largest gap 0.338% |
 | 15 clipped areas against an independent program (Rasterio) | No gap |
@@ -82,7 +83,7 @@ Not tested: screen readers, Safari, a physical phone, field accuracy of the maps
 - Municipal and uploaded-area analysis in the browser
 - Land classes, legal screens, and PRODES and Global Forest Watch agreement with causes
 - Comparison of the five methodologies on the same land, for the municipality and for an uploaded area
-- Seven-step story with a satellite image and an animated forest map, 1985–2025
+- One-page screening note with a verdict, for the municipality and for an uploaded area
 - Section for specialists with every rule, source and assumption
 - Exports in JSON, CSV and print
 

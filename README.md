@@ -6,18 +6,19 @@ CarbonWorth AI is a prospecting tool. It shows where in Paragominas, Pará, Braz
 
 ## What it shows
 
-The page tells one story in seven steps, ends with what to ask the seller, and then lets the reader check an area. The rules, sources and doubts are in the section for specialists.
+The page works like a short feasibility note. It opens with a verdict, then gives five checks, the five methodologies side by side and three next steps. The same page answers for the municipality or for an uploaded area. The rules, sources and doubts are in the section for specialists.
 
-| Step | Question | Answer for the municipality |
+| Part | Question | Answer for the municipality |
 |---|---|---|
-| 1 | What happened to the forest? | It shrank by 307,918 hectares, one-fifth, from 1985 to 2025 |
-| 2 | How can land earn credits? | 49 of every 100 hectares could be protected and 16 could grow back |
-| 3 | How much becomes credits? | 33 of every 100 tons protected under VM0048 (likely range 28 to 65 when the project works), and none under M002 |
-| 4 | How much forest should a project protect? | The 2% at highest risk, 18,243 hectares. The likely range runs from a loss of US$710,000 to a gain of US$1.38 million, with a base estimate of US$73,000. Protecting all the open forest loses US$14.7 to 30.4 million |
-| 5 | Which methodology pays more? | VM0048 gives the best base estimate. M002 leaves no credits to sell. The three restoration methods lose US$14.8 to 29.8 million at the base estimate, and gain in at most 18% of simulated cases |
-| 6 | Can the forecast be wrong? | Yes. A past average was 2.6 times too high in 2014–2019 (95% interval 1.7 to 4.0). The same error would turn the base estimate into a loss of US$383,000 |
-| 7 | What about fire? | In 2015, fire reached 24% of the highest-risk forest and 4% of all older forest |
-| End | What should a buyer find out first? | Whether the project can stop clearing. Knowing it before investing is worth about US$120,000 |
+| Verdict | Is this land worth a study? | Worth a study, not an investment yet |
+| Protect | How much forest? | The 2% at highest risk, 18,243 hectares. Protecting all the open forest loses US$14.7 to 30.4 million |
+| Sell | How many credits? | About 190,000 in 6 years (likely range 0 to 490,000) |
+| Earn | What is left after costs? | From a loss of US$710,000 to a gain of US$1.38 million, with a base estimate of US$73,000 |
+| Five checks | What do public maps show? | Old forest exists. The threat and the price margin are unsure. Project effect, land rights and consent are not known |
+| Methodologies | Which one pays more? | VM0048 gives the best base estimate. M002 leaves no credits to sell. The three restoration methods lose US$14.8 to 29.8 million at the base estimate |
+| Next steps | What comes first? | Find out if the project can stop clearing. Knowing it before investing is worth up to about US$120,000 |
+
+The verdict follows a screening rule set for this tool, not an industry standard. **Study:** the base estimate gains and so do at least half of the simulated cases. **Wait:** only some cases gain. **Stop:** fewer than 1 in 20 gains.
 
 The return is a net present value over 6 years at a 10% discount rate. It was positive in 64% of 2,000 simulated cases, and nine of ten cases fall inside the likely range. It leaves out land purchase, lost farm income, taxes and payments to communities. It is not investment advice.
 
@@ -56,7 +57,7 @@ python codes/risk_model.py        # clearing risk model and its time-based test
 python codes/counterfactuals.py   # placebo test of REDD+ baselines
 python codes/backtests.py         # past forecast errors and fire
 python codes/build_data.py        # grids, maps and municipal statistics
-python codes/build_story.py       # opening satellite image and 41 years of forest
+python codes/build_story.py       # municipal forecast check
 python codes/build_logo.py
 python codes/build_site.py        # assembles outputs/site/dist
 python codes/prepare_github.py    # copies the site to outputs/github_site

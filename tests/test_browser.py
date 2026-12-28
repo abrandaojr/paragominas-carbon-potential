@@ -70,78 +70,58 @@ with sync_playwright() as p:
 
     state = lambda: page.evaluate('() => JSON.parse(JSON.stringify(stats))')
     ready(page)
-    first = [u for _, u, _ in sent if '.bin.gz' in u and 'forest_years' not in u]
+    first = [u for _, u, _ in sent if '.bin.gz' in u]
     ok('page opens without an account and loads no analysis grid at first', not first)
     ok('no sign-in, password or key field', page.locator('input[type=password], input[type=email]').count() == 0)
-    story = page.locator('main').evaluate('e => e.textContent')
-    ok('story draws without broken values', not any(x in story for x in ('NaN', 'undefined', 'Infinity', 'null')))
-    ok('seven numbered steps', page.locator('.count').count() == 7)
-    page.wait_for_selector('#years[data-ready]')
-    tale = json.loads((Path(__file__).resolve().parents[1] / 'outputs/site/dist/data/story.json').read_text())
-    count = """() => { const c = document.getElementById('years'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] === 31 && d[i + 1] === 141) n++; return n * 9; }"""
-    for y in (1985, 2000, 2025):
-        page.evaluate(f"() => {{ const s = document.getElementById('slider'); s.value = {y}; s.dispatchEvent(new Event('input')); }}")
-        real = tale['forest_ha'][y - 1985]
-        gap = page.evaluate(count) / real - 1
-        print(f'animated map against the 30 m area, {y}: {gap:+.1%}')
-        assert abs(gap) < .06 and page.locator('#year').inner_text() == str(y)
-    ok('animated map follows the year and stays within 6% of the 30 m forest area')
-    left = []
-    for i in range(3):
-        page.evaluate(f"""() => {{ document.documentElement.style.scrollBehavior = 'auto'; const r = document.querySelector('[data-step="{i}"]').getBoundingClientRect(); scrollBy(0, r.top + r.height / 2 - innerHeight * .58); }}""")
-        page.wait_for_timeout(250)
-        left.append(int(page.locator('#left').inner_text()))
-    v = page.evaluate('() => { const m = E.compute(meta.stats, meta, E.defaults).conservation.methods[0]; return m.net / m.gross * 100; }')
-    ok('the 100 tons shrink step by step to the VM0048 share', left[0] == 100 and left == sorted(left, reverse=True) and abs(left[-1] - v) < 1)
+    body = page.locator('main').evaluate('e => e.textContent')
+    ok('page draws without broken values', not any(x in body for x in ('NaN', 'undefined', 'Infinity', 'null')))
+    ok('five screens, from the answer to the details', page.locator('main > section').count() == 5)
+    first = page.locator('#result').inner_text()
+    want = page.evaluate('() => { const b = bestOf(meta.stats, E.defaults), q = band(meta.stats, E.defaults, b); return { id: b.id, npv: b.money.npv, gain: q.gain, p95: q.npv.p95, text: usdS(b.money.npv), ha: ha(b.ha), lo: side(q.npv.p5), hi: side(q.npv.p95), tenths: tenths(q.gain) }; }')
+    ok('the first screen gives the area, the credits, the return and its likely range', all(want[k] in first for k in ('text', 'ha', 'lo', 'hi')) and f"{want['tenths']} of 10" in first and want['id'] == 'vm0048')
+    rule = lambda w: 'study' if w['npv'] > 0 and w['gain'] >= .5 else 'wait' if w['p95'] > 0 else 'stop'
+    ok('the verdict follows the published screening rule', page.locator('#result h1').get_attribute('class') == rule(want))
+    ok('the answer and the return fit in the first screen', page.evaluate("() => document.querySelector('.strip').getBoundingClientRect().bottom < innerHeight"))
+    status = page.locator('#checklist li b').all_inner_texts()
+    ok('five checks, and nothing the maps cannot see is marked as a yes', len(status) == 5 and status[3:] == ['Not known', 'Not known'] and page.locator('#checks-title').inner_text().startswith(['None', 'One', 'Two', 'Three'][status.count('Yes')]))
+    ok('three next steps, the first with its value in dollars', page.locator('#next-steps li').count() == 3 and 'US$' in page.locator('#next-steps li').first.inner_text())
     best = page.evaluate('() => E.options(meta.stats, meta, E.defaults).map(o => [o.id, o.net > 0 ? usdS(o.money.npv) : "No sales", o.money.npv])')
     for i, text, _ in best:
-        page.click(f'#rules-story [data-pick={i}]')
-        assert page.locator('#rules-story .huge').inner_text() == text == page.locator(f'#rules-story [data-pick={i}] b').inner_text(), i
-        assert page.locator('#rules-story [aria-checked=true]').count() == 1
-    ok('one tap on each of the five rulebooks shows its own return in dollars')
-    top = max(best, key=lambda b: b[2])
-    rng = page.evaluate('() => { const b = bestOf(meta.stats, E.defaults), q = band(meta.stats, E.defaults, b).npv; return [usdS(-q.p5), usdS(q.p95)]; }')
-    ok('the opening shows the likely range of the best plan and its middle estimate', all(x in page.locator('#hero-money').inner_text() for x in rng) and top[1] in page.locator('#hero-how').inner_text() and top[0] == 'vm0048')
-    ok('every rulebook, bar and result carries a range', page.evaluate("() => [...document.querySelectorAll('#rules-story [data-pick] em')].every(e => / to /.test(e.textContent)) && [...document.querySelectorAll('#area-story [data-bar]')].every(b => /likely range .* to /.test(b.getAttribute('aria-label')))"))
+        page.click(f'[data-pick={i}]')
+        assert page.locator(f'[data-pick={i}] b').inner_text() == text, i
+        assert page.locator('.rule [aria-expanded=true]').count() == 1 and page.locator('.rule.on p').first.is_visible() and page.evaluate('document.activeElement.dataset.pick') == i
+    ok('one tap on each of the five rulebooks explains its own return')
+    ok('every rulebook carries a likely range', page.evaluate("() => [...document.querySelectorAll('.rule .v em')].every(e => / to /.test(e.textContent))"))
     returns = page.evaluate('() => E.plans(meta.stats, meta, E.defaults).map(o => o.methods[0].money.npv)')
-    ok('no other share of forest returns more', max(returns) == top[2])
+    ok('no other share of forest returns more', max(returns) == max(best, key=lambda b: b[2])[2])
+    page.evaluate("document.querySelector('[data-deep=size]').open = true")
+    page.wait_for_selector('#area-story [data-bar]')
     n_bars = page.locator('#area-story [data-bar]').count()
     for i in range(n_bars):
         page.click(f'#area-story [data-bar="{i}"]')
     ok('tapping a bar shows the return for that share of forest', page.locator('#area-story .readout .huge').inner_text() == page.evaluate(f'() => usdS({returns[n_bars - 1]})'))
-    ok('bars are visible', page.evaluate("() => [...document.querySelectorAll('#area-story .plot')].every(p => [...p.querySelectorAll('i')].reduce((a, i) => a + i.getBoundingClientRect().height, 0) > 4)"))
-    page.click('#rules-story [data-level="0"]')
-    low = page.locator('#rules-story .huge').inner_text()
-    page.click('#rules-story [data-level="2"]')
-    ok('the price switch changes the return', page.locator('#rules-story .huge').inner_text() != low)
-    page.click('#rules-story [data-level="1"]')
-    page.click('#rules-story [data-pick=vm0048]')
-    page.keyboard.press('ArrowDown')
-    ok('arrow keys change the rulebook', page.locator('#rules-story [aria-checked=true]').get_attribute('data-pick') == 'm002')
+    ok('bars are visible and carry a range', page.evaluate("() => [...document.querySelectorAll('#area-story .plot')].every(p => [...p.querySelectorAll('i')].reduce((a, i) => a + i.getBoundingClientRect().height, 0) > 4) && [...document.querySelectorAll('#area-story [data-bar]')].every(b => /likely range .* to /.test(b.getAttribute('aria-label')))"))
+    page.evaluate("document.querySelector('[data-deep=size]').open = false")
     deep = lambda k: page.evaluate(f"() => {{ document.querySelector('[data-deep={k}]').open = true; }}")
     ok('specialist sections start closed', page.locator('.deep[open]').count() == 0)
-    for k in ('land', 'change', 'protect', 'restore', 'money', 'test', 'decide'):
+    for k in ('size', 'risks', 'land', 'change', 'protect', 'restore', 'money', 'test', 'decide'):
         deep(k)
         page.wait_for_function(f"document.querySelector('[data-deep={k}] h3') && !document.querySelector('[data-deep={k}] h3').textContent.includes('Loading')")
         body = page.locator(f'[data-deep={k}]').evaluate('e => e.textContent')
         assert not any(x in body for x in ('NaN', 'undefined', 'Infinity')), k
-    ok('all seven specialist sections open without broken values')
-    words = page.evaluate("() => ['.hero > div', '#forest .text', '#ways .text', '#price .text', '#forecast .text', '#fire .text', '#verdict .text'].map(q => [q, [...document.querySelectorAll(q + ' > p:not(.count):not(.go)')].reduce((a, p) => a + p.innerText.trim().split(/\\s+/).length, 0)])")
-    ok('each screen explains itself in 30 words or fewer', all(n <= 30 for _, n in words))
-    ok('the last screen ranks what to find out first, in dollars', page.locator('#worth-bars b').count() == 6 and page.locator('#worth-bars b').first.inner_text().startswith('US$'))
-    ok('every picture says how to read it', page.evaluate("() => ['#land-squares', '#area-story', '#rules-story', '#forecast-squares', '#fire-squares', '[data-deep=change]', '[data-deep=protect]', '[data-deep=restore]', '[data-deep=money]', '[data-deep=test]'].every(q => document.querySelector(q + ' .key b'))"))
+    ok('all nine specialist sections open without broken values')
+    words = page.evaluate("() => [...document.querySelectorAll('#checklist p, #next-steps p, .best')].map(p => p.innerText.trim().split(/\\s+/).length)")
+    ok('each check and each step explains itself in 25 words or fewer', max(words) <= 25)
+    ok('the risk section ranks six unknowns in dollars', page.evaluate("() => [...document.querySelectorAll('[data-deep=risks] .bars')].at(-1).children.length") == 6)
+    ok('every picture in the details says how to read it', page.evaluate("() => ['size', 'change', 'protect', 'restore', 'money', 'test'].every(k => document.querySelector(`[data-deep=${k}] .key b`))"))
     ok('source agreement shows every cause found', page.locator('.causes li').count() == sum(v > 0 for v in META['stats']['agreement_ha']))
-    for k in ('risk', 'screens', 'overlap', 'simple'):
+    for k in ('simple', 'screens', 'risk'):
         page.click(f'.chips [data-layer={k}]')
         page.wait_for_function(f"document.querySelector('.leaflet-image-layer').src.includes('map_{k}')")
-    for k in ('prodes', 'gfw'):
+    for k in ('overlap', 'prodes', 'gfw'):
         page.click(f'#deep [data-layer={k}]')
         page.wait_for_function(f"document.querySelector('.leaflet-image-layer').src.includes('map_{k}')")
     ok('map switches between all six layers')
-    page.focus('#slider')
-    before = page.locator('#year').inner_text()
-    page.keyboard.press('ArrowLeft')
-    ok('the year slider works with the keyboard', page.locator('#year').inner_text() != before)
 
     # Accepted boundaries
     upload('one.kml', kml(poly(A)))
@@ -151,8 +131,8 @@ with sync_playwright() as p:
     ok('land classes add up to the pixels counted', abs(sum(s['land_ha']) - s['pixels'] * .09) < .1)
     o = s['overlap_ha']
     ok('agreement causes add up to both sources', abs(sum(s['agreement_ha']) - (o['prodes'] + o['gfw'] - o['both'])) < .1)
-    ok('the area result names a best plan, ways to raise it and a plan chart', page.locator('#result .ways li small').count() == 3 and 'of 10' in page.locator('#result').inner_text() and page.locator('#area-pick [data-bar]').count() > 1 and 'US$' in page.locator('#result').inner_text())
-    ok('the rulebook comparison follows the uploaded area', 'one' in page.locator('#rules-pick .cap').text_content() and page.locator('#rules-pick [data-pick]').count() == 5 and page.locator('#rules-pick [aria-checked=true]').get_attribute('data-pick') == 'm002')
+    area = page.evaluate('() => { const b = bestOf(stats, params), q = band(stats, params, b); return { id: b.id, npv: b.money.npv, gain: q.gain, p95: q.npv.p95, text: usdS(b.money.npv) }; }')
+    ok('the verdict, checks, rulebooks and next steps follow the uploaded area', page.locator('.where').inner_text().startswith('one') and page.locator('#result h1').get_attribute('class') == rule(area) and area['text'] in page.locator('#result').inner_text() and page.locator('[data-pick]').count() == 5 and page.locator('#raise .ways li small').count() == 3 and page.locator('#next-steps li').count() == 3)
     upload('hole.kml', kml(poly(A, HOLE)))
     ok('a hole is removed from the count', abs(state()['pixels'] / one - .64) < .001)
     msg = upload('twice.kml', kml(poly(A), poly(A)))
@@ -246,7 +226,7 @@ with sync_playwright() as p:
     for _ in range(12):
         upload('one.kml', kml(poly(A)))
     ok('twelve more uploads in a row keep the same count', state()['pixels'] == one)
-    ok('no page errors', not errors)
+    ok('no page errors ' + '; '.join(errors), not errors)
     browser.close()
 if OUT:
     OUT.write_text(json.dumps({'url': URL, 'date': datetime.now(timezone.utc).isoformat(timespec='seconds'), 'passed': len(checks), 'checks': checks, 'independent_review': False}, indent=1) + '\n')

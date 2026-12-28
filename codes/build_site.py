@@ -15,7 +15,7 @@ for source in (P/'codes/frontend').iterdir():
         if os.path.samefile(source,target):continue
         target.unlink()
     os.link(source,target)
-for stale in ['data/palette.json']:(OUT/stale).unlink(missing_ok=True)
+for stale in ['data/palette.json','data/forest_years.bin.gz','scene.jpg','scene_small.jpg']:(OUT/stale).unlink(missing_ok=True)
 (OUT/'vendor').mkdir(exist_ok=True)
 for source in (P/'inputs/vendor').iterdir():
     target=OUT/'vendor'/source.name

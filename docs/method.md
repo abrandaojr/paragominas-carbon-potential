@@ -129,6 +129,10 @@ The margin of the best plan is about US$4 per hectare over 6 years. Payments to 
 
 Two limits matter most. The ranking comes from our risk model, not from the official Verra allocation. Protecting only the riskiest land may also push more clearing next door than the 20% assumed.
 
+### Verdict
+
+The page gives one of three verdicts. Study: the base estimate gains and at least half of 2,000 simulated cases gain. Wait: the 95th percentile is above zero but the first rule fails. Stop: the 95th percentile is zero or below, or no credits remain. The thresholds are a choice made for this tool.
+
 ## Uncertainty
 
 A likely range holds nine of ten of 2,000 simulated cases with a fixed seed. Each case draws the values below. Triangular draws peak at the starting value.
