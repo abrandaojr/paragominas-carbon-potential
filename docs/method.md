@@ -131,7 +131,7 @@ Two limits matter most. The ranking comes from our risk model, not from the offi
 
 ### Verdict
 
-The page gives one of three verdicts. Study: the base estimate gains and at least half of 2,000 simulated cases gain. Wait: the 95th percentile is above zero but the first rule fails. Stop: the 95th percentile is zero or below, or no credits remain. The thresholds are a choice made for this tool.
+The page gives one of three verdicts. Maybe: the base estimate gains and at least half of 2,000 simulated cases gain. Probably not: the 95th percentile is above zero but the first rule fails. No: the 95th percentile is zero or below, or no credits remain. The thresholds are a choice made for this tool.
 
 ## Uncertainty
 

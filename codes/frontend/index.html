@@ -4,6 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CarbonWorth AI | Forest carbon prospecting in Paragominas, Brazil</title>
 <meta name="description" content="Upload a KML or KMZ boundary in Paragominas, Brazil, and see the forest, the clearing record, the carbon under five crediting methods and the value in US dollars.">
+<meta property="og:title" content="Can this land earn money from forest carbon credits?"><meta property="og:description" content="Free check for any area in Paragominas, Brazil: forest to protect, credits to sell and money left after costs."><meta property="og:type" content="website"><meta property="og:url" content="https://abrandaojr.github.io/paragominas-carbon-potential/"><meta property="og:image" content="https://abrandaojr.github.io/paragominas-carbon-potential/icon.png"><meta name="twitter:card" content="summary">
 <meta name="theme-color" content="#173C34">
 <link rel="icon" type="image/png" href="icon.png">
 <link rel="preload" href="vendor/sourcesans3-semibold.ttf" as="font" type="font/ttf" crossorigin>
@@ -22,7 +23,7 @@
     <div class="lead">
       <div id="result" tabindex="-1" aria-live="polite"></div>
       <div class="area-actions"><label class="button" id="drop" for="file"><span>Check your own land</span><input id="file" type="file" accept=".kml,.kmz"></label><button id="sample" type="button">Try an example</button><button id="reset" type="button" hidden>Back to all of Paragominas</button></div>
-      <p class="small">Use a boundary file (KML or KMZ) inside Paragominas. It stays on your device.</p>
+      <p class="small">Draw the land in Google Earth and save it as a KML or KMZ file. This version covers only Paragominas, Brazil. The file stays on your device.</p>
       <p id="status" role="status" aria-live="polite"></p>
     </div>
     <div class="tool">
@@ -33,16 +34,16 @@
 
   <section class="chapter pale" id="checks"><div class="wrap"><h2 id="checks-title"></h2><ul id="checklist"></ul></div></section>
 
-  <section class="chapter" id="rules"><div class="wrap"><h2 id="rules-title"></h2><p class="say">A rulebook (methodology) decides how many tons can be sold. Tap one to see why.</p><div id="rules-list"></div><details id="raise"><summary>What would raise the return?</summary><div></div></details></div></section>
+  <section class="chapter" id="rules"><div class="wrap"><h2 id="rules-title"></h2><p class="say">Each rulebook (methodology) sets how many credits the same land may sell. Tap one to see what it subtracts.</p><div id="rules-list"></div><details id="raise"><summary>What would raise the return?</summary><div></div></details></div></section>
 
-  <section class="chapter dark" id="next"><div class="wrap"><h2>What to do next</h2><ol id="next-steps"></ol><p class="say" id="next-end"></p></div></section>
+  <section class="chapter dark" id="next"><div class="wrap"><h2 id="next-title"></h2><ol id="next-steps"></ol></div></section>
 
   <section class="chapter pale" id="evidence"><div class="wrap">
     <h2>For specialists</h2>
     <p class="say" id="evidence-note"></p>
     <div id="deep"></div>
     <div class="actions"><button type="button" class="button" data-do="print">Print or save as PDF</button><button type="button" data-do="csv">Spreadsheet (CSV)</button><button type="button" data-do="json">Full data (JSON)</button><button id="about" type="button">Methods and sources</button></div>
-    <p class="small">Each file lists the sources, assumptions and limits. The JSON file leaves out your boundary.</p>
+    <p class="small">The JSON file and the printed report list sources, assumptions and limits. No file contains your boundary.</p>
   </div></section>
 </main>
 <footer><p><b>CarbonWorth AI</b> is a free prospecting tool with public data. It shows where a project study may be worth its cost. It does not predict income, certify credits, establish land or carbon rights, or give investment advice. No registry, standard body or data provider has reviewed or endorsed it.</p><p>Software, text and the clearing risk model were prepared with AI assistance. No independent human review has taken place. Data processed December 28, 2026.</p></footer>

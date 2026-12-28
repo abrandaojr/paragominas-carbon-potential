@@ -10,15 +10,15 @@ The page works like a short feasibility note. It opens with a verdict, then give
 
 | Part | Question | Answer for the municipality |
 |---|---|---|
-| Verdict | Is this land worth a study? | Worth a study, not an investment yet |
-| Protect | How much forest? | The 2% at highest risk, 18,243 hectares. Protecting all the open forest loses US$14.7 to 30.4 million |
-| Sell | How many credits? | About 190,000 in 6 years (likely range 0 to 490,000) |
-| Earn | What is left after costs? | From a loss of US$710,000 to a gain of US$1.38 million, with a base estimate of US$73,000 |
+| Verdict | Can this land earn money from forest carbon credits? | Maybe. Pay for a study before investing |
+| Forest to protect | How much forest? | The 2% at highest risk, 18,243 hectares. Protecting all the open forest loses US$14.7 to 30.4 million |
+| Credits to sell | How many credits? | About 190,000 in 6 years (likely range 0 to 490,000) |
+| Money left | What is left after costs? | From a loss of US$710,000 to a gain of US$1.38 million, with a base estimate of US$73,000 |
 | Five checks | What do public maps show? | Old forest exists. The threat and the price margin are unsure. Project effect, land rights and consent are not known |
 | Methodologies | Which one pays more? | VM0048 gives the best base estimate. M002 leaves no credits to sell. The three restoration methods lose US$14.8 to 29.8 million at the base estimate |
 | Next steps | What comes first? | Find out if the project can stop clearing. Knowing it before investing is worth up to about US$120,000 |
 
-The verdict follows a screening rule set for this tool, not an industry standard. **Study:** the base estimate gains and so do at least half of the simulated cases. **Wait:** only some cases gain. **Stop:** fewer than 1 in 20 gains.
+The verdict follows a screening rule set for this tool, not an industry standard. **Maybe:** the base estimate gains and so do at least half of the simulated cases. **Probably not:** fewer do. **No:** fewer than 1 in 20 gains.
 
 The return is a net present value over 6 years at a 10% discount rate. It was positive in 64% of 2,000 simulated cases, and nine of ten cases fall inside the likely range. It leaves out land purchase, lost farm income, taxes and payments to communities. It is not investment advice.
 

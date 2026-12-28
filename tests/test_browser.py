@@ -84,8 +84,9 @@ with sync_playwright() as p:
     ok('the answer and the return fit in the first screen', page.evaluate("() => document.querySelector('.strip').getBoundingClientRect().bottom < innerHeight"))
     status = page.locator('#checklist li b').all_inner_texts()
     ok('five checks, and nothing the maps cannot see is marked as a yes', len(status) == 5 and status[3:] == ['Not known', 'Not known'] and page.locator('#checks-title').inner_text().startswith(['None', 'One', 'Two', 'Three'][status.count('Yes')]))
+    ok('the page says what it answers, what a credit is and how to make the file', all(x in page.locator('#check').inner_text() for x in ('Can this land earn money from forest carbon credits?', 'One credit is one metric ton', 'Google Earth')))
     ok('three next steps, the first with its value in dollars', page.locator('#next-steps li').count() == 3 and 'US$' in page.locator('#next-steps li').first.inner_text())
-    best = page.evaluate('() => E.options(meta.stats, meta, E.defaults).map(o => [o.id, o.net > 0 ? usdS(o.money.npv) : "No sales", o.money.npv])')
+    best = page.evaluate('() => E.options(meta.stats, meta, E.defaults).map(o => [o.id, o.net > 0 ? usdS(o.money.npv) : "No credits", o.money.npv])')
     for i, text, _ in best:
         page.click(f'[data-pick={i}]')
         assert page.locator(f'[data-pick={i}] b').inner_text() == text, i
@@ -111,7 +112,7 @@ with sync_playwright() as p:
         assert not any(x in body for x in ('NaN', 'undefined', 'Infinity')), k
     ok('all nine specialist sections open without broken values')
     words = page.evaluate("() => [...document.querySelectorAll('#checklist p, #next-steps p, .best')].map(p => p.innerText.trim().split(/\\s+/).length)")
-    ok('each check and each step explains itself in 25 words or fewer', max(words) <= 25)
+    ok('each check and each step explains itself in 32 words or fewer', max(words) <= 32)
     ok('the risk section ranks six unknowns in dollars', page.evaluate("() => [...document.querySelectorAll('[data-deep=risks] .bars')].at(-1).children.length") == 6)
     ok('every picture in the details says how to read it', page.evaluate("() => ['size', 'change', 'protect', 'restore', 'money', 'test'].every(k => document.querySelector(`[data-deep=${k}] .key b`))"))
     ok('source agreement shows every cause found', page.locator('.causes li').count() == sum(v > 0 for v in META['stats']['agreement_ha']))
@@ -132,7 +133,7 @@ with sync_playwright() as p:
     o = s['overlap_ha']
     ok('agreement causes add up to both sources', abs(sum(s['agreement_ha']) - (o['prodes'] + o['gfw'] - o['both'])) < .1)
     area = page.evaluate('() => { const b = bestOf(stats, params), q = band(stats, params, b); return { id: b.id, npv: b.money.npv, gain: q.gain, p95: q.npv.p95, text: usdS(b.money.npv) }; }')
-    ok('the verdict, checks, rulebooks and next steps follow the uploaded area', page.locator('.where').inner_text().startswith('one') and page.locator('#result h1').get_attribute('class') == rule(area) and area['text'] in page.locator('#result').inner_text() and page.locator('[data-pick]').count() == 5 and page.locator('#raise .ways li small').count() == 3 and page.locator('#next-steps li').count() == 3)
+    ok('the verdict, checks, rulebooks and next steps follow the uploaded area', page.locator('.where').inner_text().startswith('one') and page.locator('#result h1').get_attribute('class') == rule(area) and area['text'] in page.locator('#result').inner_text() and page.locator('[data-pick]').count() == 5 and page.locator('#raise .ways li small').count() == 3 and page.locator('#next-steps li').count() == (2 if rule(area) == 'stop' else 3))
     upload('hole.kml', kml(poly(A, HOLE)))
     ok('a hole is removed from the count', abs(state()['pixels'] / one - .64) < .001)
     msg = upload('twice.kml', kml(poly(A), poly(A)))

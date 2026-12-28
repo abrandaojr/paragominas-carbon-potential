@@ -66,7 +66,7 @@ The work was checked from nine simulated points of view: visual storytelling, te
 |---|---|
 | Accounting rules, `tests/test_engine.js` | 26 of 26 passed |
 | Data, `tests/test_data.py` | 16 of 16 passed |
-| Browser, `tests/test_browser.py` | 59 of 59 passed, locally and on the public site |
+| Browser, `tests/test_browser.py` | 60 of 60 passed, locally and on the public site |
 | Grid area against the official area | 1,934,255.3 and 1,934,256.5 hectares |
 | PRODES cells against exact polygons, by year | Largest gap 0.338% |
 | 15 clipped areas against an independent program (Rasterio) | No gap |
