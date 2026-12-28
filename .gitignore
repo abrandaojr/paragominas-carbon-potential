@@ -1,0 +1,46 @@
+# Versiona só código, configuração e documentos.
+*
+!*/
+!*.py
+!*.R
+!*.r
+!*.sh
+!*.ipynb
+!*.md
+!*.yaml
+!*.yml
+!*.toml
+!*.cfg
+!*.sql
+!*.js
+!*.css
+!*.html
+!.gitignore
+!codes/**/*.json
+!configs/**/*.json
+!config/**/*.json
+# Pastas pesadas, entregas e código de terceiros ficam fora.
+outputs/
+inputs/
+input/
+01_input/
+data/
+0[0-9]_data/
+05_deliverables/
+04_working_documents/
+history/
+reference_code/
+references/
+work/
+node_modules/
+vendor/
+.venv/
+venv/
+__pycache__/
+*sbsr*
+*SBSR*
+# Portable delivery is explicitly included; deployment credentials stay excluded.
+!outputs/
+outputs/*
+!outputs/github_site/
+!outputs/github_site/**

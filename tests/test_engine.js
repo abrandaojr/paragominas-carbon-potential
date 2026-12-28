@@ -1,0 +1,17 @@
+const assert=require('node:assert/strict');
+const {calculate,defaults,validate}=require('../codes/frontend/engine.js');
+const stats={land_ha:[0,1000,200,0,0,0,0,0],annual:{}};
+for(let y=2001;y<=2025;y++)stats.annual[y]={prodes_ha:10,gfw_ha:20};
+const r=calculate(stats,defaults);
+assert.equal(r.redd.prodes,14400);assert.equal(r.redd.gfw,28800);assert.equal(r.arr,4800);
+assert.equal(r.rows.length,6);assert(r.rows.every(x=>x.certified_potential===null));
+assert.equal(r.rows.find(x=>x.id==='trees').scenario,null);
+assert.equal(calculate(stats,{...defaults,restoration:0}).arr,0);
+assert.equal(calculate(stats,{...defaults,efficacy:0}).redd.prodes,0);
+assert.equal(calculate(stats,{...defaults,deduction:100}).arr,0);
+assert.equal(calculate({...stats,land_ha:[0,1,200]},{...defaults,emission:1,efficacy:100,deduction:0}).redd.prodes,1);
+assert.throws(()=>validate({...defaults,start:2025,end:2020}));
+assert.throws(()=>validate({...defaults,growth:NaN}));
+assert.throws(()=>validate({...defaults,restoration:101}));
+const arr=r.rows.filter(x=>x.type==='arr');assert(arr.every(x=>x.scenario===arr[0].scenario));
+console.log('Accounting checks passed: analytical examples, area cap, null certified outputs and invalid inputs.');

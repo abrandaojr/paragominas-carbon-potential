@@ -1,0 +1,23 @@
+# Sources and third-party notices
+
+The ready-to-serve pilot includes derived public territorial data and third-party browser libraries. It does not include original national datasets. Each provider retains its rights. Source access does not establish scientific validity or project approval.
+
+## Territorial data
+
+- IBGE municipal boundaries, 2024, municipality 1505502. Source: https://www.ibge.gov.br/geociencias/organizacao-do-territorio/malhas-territoriais/15774-malhas.html .
+- MapBiomas Brazil Collection 11, 1985 and 2025. Derived classification for screening. Source and access conditions: https://brasil.mapbiomas.org/ .
+- INPE PRODES Amazon forest annual polygons, v20261016, annual coverage used from 2008 through 2025. Source and metadata: https://terrabrasilis.dpi.inpe.br/download-de-dados/ .
+- Hansen / UMD Global Forest Change, GFC-2025 v1.13. Loss years 2001 through 2025, restricted to tree cover of at least 30% in 2000. Attribution includes Hansen et al. (2013), High-Resolution Global Maps of 21st-Century Forest Cover Change, Science, DOI 10.1126/science.1244693. Data and access conditions: https://storage.googleapis.com/earthenginepartners-hansen/GFC-2025-v1.13/download.html .
+- OpenStreetMap background tiles are requested at runtime. Attribution is displayed on the map. Source terms: https://www.openstreetmap.org/copyright .
+
+## Software and font
+
+- Leaflet 1.9.4, BSD-2-Clause. https://github.com/Leaflet/Leaflet/blob/v1.9.4/LICENSE .
+- Turf 7.2.0, MIT. https://github.com/Turfjs/turf/blob/v7.2.0/LICENSE .
+- JSZip 3.10.1, available under MIT or GPLv3; this distribution uses its MIT option. https://github.com/Stuk/jszip/blob/v3.10.1/LICENSE.markdown .
+- Proj4js 2.15.0, MIT. https://github.com/proj4js/proj4js/blob/2.15.0/LICENSE.md .
+- Source Sans 3, Adobe, SIL Open Font License 1.1. https://github.com/adobe-fonts/source-sans .
+
+Original software notices are retained in the vendor files. Full license texts are included in the portable vendor directory. Registry methodology names and links identify external requirements; no registry approval or endorsement is asserted. Registry methodology documents are not redistributed in this repository.
+
+Verbatim vendor license terms are excluded from prose-style cleaning. The initial scan flagged a stock transition word in the original JSZip license. That third-party legal text is preserved unchanged; authored interface text and documentation are checked separately.

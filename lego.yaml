@@ -1,0 +1,33 @@
+name: carbon_potential_pilot
+type: site
+base: imazon
+identity: owner
+status: active
+theme: Forest carbon screening
+summary: Paragominas pilot with local KML and KMZ screening and PRODES versus GFW sensitivity
+objective: Help buyers examine territorial evidence and carbon scenarios before project diligence
+okr_status: proposed
+okr_due: 2027-03-31
+key_results:
+  - Working municipal and uploaded-polygon workflows | not measured at task start | 2 functional workflows, proposed
+  - Loss sources available for both workflows | not measured at task start | PRODES and GFW through 2025, proposed
+  - Methodology entries with explicit evidence gates | not measured at task start | 6 of 6, proposed
+studs:
+  entry: README.md
+  code: codes
+  inputs: inputs
+  outputs: outputs
+  tests: tests
+  references: references
+  config: config
+  docs: docs
+  work: work
+connects_to:
+shared_bricks:
+  - imazon/01_shared_data
+  - shared/visual_identity
+  - shared/tools
+  - shared/gdrive_catalog
+exports:
+  - outputs/site/dist
+  - outputs/github_site
