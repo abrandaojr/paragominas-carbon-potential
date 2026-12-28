@@ -91,6 +91,9 @@ for n, a in [('land', land), ('prodes', prodes), ('gfw', gfw), ('flags', bits), 
     files[n] = len(raw)
 
 share = np.r_[0., model['bins']['pixel_share_of_municipal_clearing']]
+pixels = np.bincount(risk[mask], minlength=22)
+draws = np.array([np.r_[0., np.array(d) / np.maximum(pixels[1:], 1)] for d in model['bins']['share_draws']])
+draws /= (draws @ pixels)[:, None]
 share = share / (share[risk]).sum()
 OPEN = (bits & 7) == 0        # outside conservation units, Indigenous lands, quilombola areas
 CLEAN = (bits & 39) == 0      # also outside federal embargoes
@@ -171,7 +174,7 @@ meta = {'municipality': 'Paragominas', 'state': 'Pará', 'ibge': '1505502', 'off
                  'biomass_width': cw, 'biomass_height': ch, 'biomass_factor': 3},
         'image_bounds': [[ll[1], ll[0]], [ll[3], ll[2]]], 'bounds': [round(x, 6) for x in geom.bounds],
         'boundary': {'type': 'Feature', 'properties': {'name': 'Paragominas'}, 'geometry': geo},
-        'stats': stats, 'risk_pixel_share': [float(f'{x:.6g}') for x in share], 'source_timing': timing, 'risk_bins_pixels': model['bins']['pixels'], 'quantity': qty,
+        'stats': stats, 'risk_pixel_share': [float(f'{x:.6g}') for x in share], 'risk_pixel_share_draws': [[float(f'{x:.4g}') for x in d] for d in draws], 'risk_local_error': model['local_error'], 'source_timing': timing, 'risk_bins_pixels': model['bins']['pixels'], 'quantity': qty,
         'fate_of_clearing_2016_2022': fate, 'natural_regrowth': bench,
         'biomass_percentiles_t_ha': [round(float(x), 1) for x in bi], 'risk_test': {k: model[k] for k in ('windows', 'test', 'test_forest_ha', 'test_cleared_ha', 'predictors')},
         'colors': COLORS,

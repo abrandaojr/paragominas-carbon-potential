@@ -30,11 +30,11 @@
     <figure class="time"><canvas id="years" role="img" aria-label="Map of forest in Paragominas, one frame per year from 1985 to 2025"></canvas>
       <div class="clock"><output id="year" for="slider">1985</output><span id="year-ha"></span></div>
       <div class="play"><button id="play" type="button" aria-label="Play the years">Play</button><input id="slider" type="range" min="1985" max="2025" value="1985" aria-label="Year"></div>
-      <figcaption><span><i style="background:#1f8d49"></i>Forest</span><span><i style="background:#edde8e"></i>Forest lost since 1985</span><span><i style="background:#3B5A53"></i>Other land</span><br>MapBiomas Collection 11, 1985–2025.</figcaption></figure>
+      <figcaption><span><i style="background:#1f8d49"></i>Forest</span><span><i style="background:#edde8e"></i>Forest lost since 1985</span><span><i style="background:#3B5A53"></i>Other land</span><br>Paragominas is about as large as New Jersey. MapBiomas Collection 11, 1985–2025. Map counts, without a field-based error range.</figcaption></figure>
   </div></section>
 
   <section class="chapter" id="ways"><div class="wrap split flip">
-    <div class="text"><p class="count">Step 2 of 6</p><h2>The land can earn carbon credits in two ways</h2><p>One credit is one metric ton of carbon dioxide kept out of the air, or taken out of it. Companies buy credits to make up for their own emissions.</p><dl><dt>Protect</dt><dd>Keep standing forest from being cleared.</dd><dt>Grow back</dt><dd>Let old pasture become forest again.</dd></dl></div>
+    <div class="text"><p class="count">Step 2 of 6</p><h2>The land can earn carbon credits in two ways</h2><p>One credit is one metric ton of carbon dioxide. Companies buy credits to make up for their own emissions.</p></div>
     <div id="land-squares"></div>
   </div></section>
 
@@ -46,30 +46,30 @@
   </div></section>
 
   <section class="chapter" id="price"><div class="wrap split">
-    <div class="text"><p class="count">Step 4 of 6</p><h2 id="price-title"></h2><p id="price-text"></p><p id="price-more"></p><p id="price-risk"></p></div>
+    <div class="text"><p class="count">Step 4 of 6</p><h2 id="price-title"></h2><p id="price-text"></p><details><summary>How could it earn more?</summary><div id="price-more"></div><p id="price-all"></p><p id="price-risk"></p></details></div>
     <div id="area-story"></div>
   </div></section>
 
   <section class="chapter pale" id="rules"><div class="wrap">
     <p class="count">Step 5 of 6</p><h2>Change the rulebook, and the dollars change</h2>
-    <p class="say">A rulebook, also called a methodology, decides how many tons can be sold. Tap one.</p>
+    <p class="say">A rulebook (methodology) decides how many tons can be sold. <b>Tap one.</b></p>
     <div id="rules-story"></div>
   </div></section>
 
   <section class="chapter" id="forecast"><div class="wrap split flip">
-    <div class="text"><p class="count">Step 6 of 6</p><h2 id="forecast-title"></h2><p>Credits depend on a forecast: how much forest would fall <b>without</b> the project. If it is too high, buyers pay to save trees that nobody was going to cut.</p><p id="forecast-text"></p></div>
+    <div class="text"><p class="count">Step 6 of 6</p><h2 id="forecast-title"></h2><p id="forecast-text"></p><details><summary>What would that cost?</summary><p id="forecast-more"></p></details></div>
     <div id="forecast-squares"></div>
   </div></section>
 
   <section class="chapter dark" id="verdict"><div class="wrap">
     <h2>Confirm five things before you invest</h2>
-    <p class="say">Maps cannot show who owns the land, whether communities agree, or whether the credits were already sold. A field study can.</p>
+    <p class="say">Maps show where to look. Only a field study can answer these.</p>
     <ol class="ask"><li><b>Land and carbon rights</b>Title documents and a legal opinion</li><li><b>Community consent</b>A signed record and a plan to share benefits</li><li><b>Field measurements</b>Trees measured on the ground</li><li><b>Official forecast</b>The clearing forecast approved for the project</li><li><b>Leakage plan</b>What stops cattle and clearing from moving next door</li></ol>
   </div></section>
 
   <section class="chapter" id="check"><div class="wrap">
     <h2>Check your own area</h2>
-    <p class="say">See the plan with the highest return for your land. Use a boundary file (KML or KMZ) inside Paragominas. It stays on your device.</p>
+    <p class="say">Use a boundary file (KML or KMZ) inside Paragominas. It stays on your device.</p>
     <div class="area-actions"><label class="button" id="drop" for="file"><span>Choose a file</span><input id="file" type="file" accept=".kml,.kmz"></label><button id="sample" type="button">Try an example</button><button id="reset" type="button" hidden>Back to all of Paragominas</button></div>
     <p id="status" role="status" aria-live="polite"></p>
     <div class="tool">
@@ -88,7 +88,7 @@
     <p class="small">Each file lists the sources, assumptions and limits. The JSON file leaves out your boundary.</p>
   </div></section>
 </main>
-<footer><p><b>CarbonWorth AI</b> is a free screening tool with public data. It does not certify credits, establish land or carbon rights, or give investment advice. No registry, standard body or data provider has reviewed or endorsed it.</p><p>Software, text and the clearing risk model were prepared with AI assistance. No independent human review has taken place. Data processed December 28, 2026.</p></footer>
+<footer><p><b>CarbonWorth AI</b> is a free prospecting tool with public data. It shows where a project study may be worth its cost. It does not predict income, certify credits, establish land or carbon rights, or give investment advice. No registry, standard body or data provider has reviewed or endorsed it.</p><p>Software, text and the clearing risk model were prepared with AI assistance. No independent human review has taken place. Data processed December 28, 2026.</p></footer>
 <dialog id="methods" aria-labelledby="methods-title"><form method="dialog"><button aria-label="Close">Close</button></form><div id="methods-body"></div></dialog>
 <noscript>CarbonWorth AI needs JavaScript to read the map data in your browser.</noscript>
 </body></html>

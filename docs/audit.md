@@ -25,9 +25,9 @@ Date: December 28, 2026. This is a self-assessment by the development workflow. 
 | Where clearing is likely | Not estimated | Model tested on later years |
 | PRODES and Global Forest Watch | Two totals | Agreement map, ten causes and annual series |
 | Baseline criticism | Not tested | Six methods tested on 627 areas without projects |
-| Best plan | None | Highest net return by area protected and by methodology |
+| Best plan | None | Likely loss to likely gain, by area protected and by methodology |
 | Dollars | None | Sales, costs, net present value and break-even price |
-| Uncertainty | None | 2,000 cases per method |
+| Uncertainty | None | Range on every credit, dollar and model result; map areas state that none is possible |
 | Reading path | Technical controls first | One scrolling story in six steps, then the area check, then a section for specialists |
 | PRODES release | October 16, 2026 | November 19, 2026 |
 
@@ -46,16 +46,20 @@ The work was checked from nine simulated points of view: visual storytelling, te
 | Call the volumes credits for sale | "Potentially creditable" | No validation, title or consent exists |
 | Show every number at once | One story, one idea at a time | The owner found two earlier versions too complex; tabs and a map beside every step split attention |
 | Lead with volume or with dollars | Dollars, after costs | The owner asked for the highest return. Volume alone hid that protecting all the forest loses money |
-| Show the best return without its risk | Return and chance of loss appear together | 29% of simulated cases lose money |
+| Lead with one number or with the range | The range opens the page | The owner asked for prospecting, not prediction. 45% of simulated cases lose money |
+| Use the risk shares fitted by the final model | Shares observed in the test years | The model fitted 63.6% of clearing in the riskiest tenth; the test found 53.2% |
+| Keep 2008 and 2012 costs as published | Raised to 2026 dollars | US consumer prices rose 55% since 2008 |
+| Say that no baseline method was right in both periods | Removed | The 95% intervals of matched pixels and synthetic control include zero error in both |
+| Explain every number on each step | One picture, one number and 30 words or fewer; the rest opens with a tap | The owner noted that readers leave in seconds |
 | Trust one critique of REDD+ | Several methods and the published reply are shown | Baseline errors change sign between 2014 and 2020 |
 
 ## Tests run on December 28, 2026
 
 | Test | Result |
 |---|---|
-| Accounting rules, `tests/test_engine.js` | 20 of 20 passed |
+| Accounting rules, `tests/test_engine.js` | 24 of 24 passed |
 | Data, `tests/test_data.py` | 16 of 16 passed |
-| Browser, `tests/test_browser.py` | 56 of 56 passed |
+| Browser, `tests/test_browser.py` | 60 of 60 passed, locally and on the public site |
 | Grid area against the official area | 1,934,255.3 and 1,934,256.5 hectares |
 | PRODES cells against exact polygons, by year | Largest gap 0.338% |
 | 15 clipped areas against an independent program (Rasterio) | No gap |

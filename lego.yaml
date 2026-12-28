@@ -4,13 +4,13 @@ base: imazon
 identity: owner
 status: active
 theme: Forest carbon screening
-summary: CarbonWorth AI, a free browser tool that finds the plan with the highest dollar return from forest carbon in Paragominas
+summary: CarbonWorth AI, a free browser tool that shows where forest carbon in Paragominas may be worth a field study, with likely loss and gain in dollars
 objective: Help buyers examine territorial evidence and carbon scenarios before project diligence
 okr_status: proposed
 okr_due: 2027-03-31
 key_results:
   - Methods with their own published rules applied | 0 of 5 in the first prototype | 5 of 5, proposed
-  - Automated checks passed | 11 browser checks in the first prototype | 92 across accounting, data and browser, proposed
+  - Automated checks passed | 11 browser checks in the first prototype | 100 across accounting, data and browser, proposed
   - Baseline methods tested on areas without projects | 0 | 6, proposed
 studs:
   entry: README.md

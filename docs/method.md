@@ -50,13 +50,19 @@ Of the cells that MapBiomas still shows as forest, 64,907 hectares carry the dat
 
 A gradient-boosted tree model learned from clearing in 2014–2019 and was tested on 2020–2025. A second fit on 2020–2025 gives the published risk map.
 
+95% intervals come from resampling 250 blocks of 10 km, 400 times.
+
 | Test, 2020–2025 | Model | Distance to forest edge only |
 |---|---:|---:|
-| Area under the curve | 0.777 | 0.689 |
-| Share of clearing in the riskiest tenth of the forest | 53.2% | 26.9% |
+| Area under the curve | 0.777 (0.689–0.857) | 0.689 (0.614–0.760) |
+| Share of clearing in the riskiest tenth of the forest | 53.2% (40.8–66.4) | 26.9% (20.7–33.8) |
 | Correlation at 1 km | 0.217 | 0.103 |
 
-The model alone predicted 41% of the clearing that occurred. The amount of clearing therefore comes from the 2016–2025 average, and the model only distributes it. This is not the official VMD0055 allocation, which Verra supplies on paid request.
+The model gains 0.054–0.124 in area under the curve over the edge rule. The model alone predicted 41% of the clearing that occurred; the observed amount was 2.45 times the prediction (1.69–3.33). The amount of clearing therefore comes from the 2016–2025 average, and the model only distributes it. This is not the official VMD0055 allocation, which Verra supplies on paid request.
+
+The clearing assigned to each of the 21 risk groups is the share observed in the 2020–2025 test, smoothed so that it never falls as risk rises. An earlier release used the shares fitted by the final model, which put 63.6% of clearing in the riskiest tenth. The test found 53.2%, so that release overstated the return.
+
+The map misses more in small areas. In test blocks of one size, the ratio of observed to expected clearing gives the local error. In blocks of 10 km, the middle of that distribution is 0.43 times the forecast and the top is 8 times. An uploaded area uses the block size closest to its own.
 
 ## Conservation
 
@@ -83,12 +89,14 @@ The test asks what each published baseline method would have credited where no p
 
 | Method | Net error, start 2014 | False share of baseline | Net error, start 2020 | False share of baseline |
 |---|---:|---:|---:|---:|
-| Historical average | +161.2% | 75% | −25.3% | 57% |
-| Linear trend | +2.0% | 77% | −28.7% | 75% |
-| Risk allocation | not run | not run | −59.4% | 55% |
-| Matched pixels | −20.3% | 58% | −18.2% | 56% |
-| Synthetic control | −26.1% | 57% | −16.4% | 64% |
-| Difference in differences | +112.7% | 73% | −7.6% | 64% |
+| Historical average | +161.2% (71 to 301) | 75% (68–82) | −25.3% (−48 to 8) | 57% (43–70) |
+| Linear trend | +2.0% (−46 to 69) | 77% (69–85) | −28.7% (−73 to 50) | 75% (47–88) |
+| Risk allocation | not run | not run | −59.4% (−67 to −47) | 55% (46–65) |
+| Matched pixels | −20.3% (−45 to 24) | 58% (50–67) | −18.2% (−33 to 4) | 56% (47–65) |
+| Synthetic control | −26.1% (−49 to 14) | 57% (49–67) | −16.4% (−35 to 13) | 64% (56–73) |
+| Difference in differences | +112.7% (36 to 231) | 73% (64–80) | −7.6% (−33 to 31) | 64% (55–74) |
+
+Values in parentheses are 95% intervals from 2,000 resamples of 207 blocks of 10 km. Clearly wrong in total: the historical average and difference in differences for 2014, and risk allocation for 2020. The other intervals include zero error.
 
 The methods follow the literature that questioned REDD+ baselines, including West and others (2020, 2023), Guizar-Coutiño and others (2022) and Swinfield and others. Links are in the tool. The authors took no part in this work. The 2023 West study is disputed by Mitchard and others, and the tool shows that link beside it. The risk allocation cannot run for 2014, because PRODES has no annual polygons here before 2008.
 
@@ -96,27 +104,48 @@ The methods follow the literature that questioned REDD+ baselines, including Wes
 
 Sales are units × price. Prices start at the midpoint of the average for low- and high-rated credits in the third quarter of 2026: US$3.56 and US$7.75 for conservation, US$12.80 and US$23.47 for restoration (Sylvera, cited by Kyroq). The break-even price covers costs at a 10% discount rate.
 
-Costs include protection at US$4.50 per hectare a year, restoration at US$608 per hectare, audits and published Verra fees. Land purchase, lost farm income, taxes, community payments, financing and the fees of the other programs are missing. True break-even prices are higher.
+Costs include protection at US$6.96 per hectare a year, restoration at US$608 per hectare, audits and published Verra fees. The protection value is US$4.50 in 2008 and the audit values date from 2012. Both are raised to 2026 dollars with the US consumer price index (BLS series CUUR0000SA0: 215.30 in 2008, 229.59 in 2012, 333.07 in 2026 through November). Land purchase, lost farm income, taxes, community payments, financing and the fees of the other programs are missing. True break-even prices are higher.
 
 ## Plan with the highest return
 
 The tool ranks open forest by modeled clearing risk and adds it in steps, from the highest risk group down. At each step it computes the VM0048 volume, costs and net present value. It reports the step with the highest value and compares it with M002 and the three restoration methods.
 
-| Municipality, starting assumptions | Net present value |
-|---|---:|
-| Highest-risk 5% (43,346 hectares), VM0048 | US$735,000 |
-| The same plan at US$3.56 and US$7.75 per credit | US$86,000 and US$1.38 million |
-| The same plan with displaced clearing at 10% or 40% | US$1.81 million and −US$942,000 |
-| The same plan if clearing is 2.6 times lower than forecast | −US$300,000 |
-| All open forest (885,338 hectares), VM0048 | −US$13.9 million |
+| Municipality | Middle estimate | Likely range | Cases with a gain |
+|---|---:|---:|---:|
+| Highest-risk 2% (17,081 hectares), VM0048 | US$104,000 | −US$643,000 to US$1.17 million | 55% |
+| The same plan at US$3.56 per credit | −US$180,000 | −US$651,000 to US$455,000 | 29% |
+| The same plan at US$7.75 per credit | US$386,000 | −US$634,000 to US$1.81 million | 68% |
+| Displaced clearing at 10% | US$576,000 | −US$384,000 to US$1.42 million | 77% |
+| Displaced clearing at 40% | −US$630,000 | −US$741,000 to US$56,000 | 6% |
+| Protection at US$4.50 per hectare a year | US$287,000 | −US$460,000 to US$1.35 million | 67% |
+| Clearing 2.6 times lower than forecast | −US$349,000 | Not simulated | Not simulated |
+| All open forest (885,338 hectares), VM0048 | −US$23.4 million | −US$31.1 to −US$15.4 million | 0% |
 
-In 2,000 simulated cases that vary effect, leakage, clearing rate, carbon stock and price, 71% gave a positive return. Nine of ten cases fell between −US$942,000 and US$2.89 million. The margin is about US$17 per hectare over 6 years. Payments to owners or communities are not included and could erase it.
+The margin of the best plan is about US$6 per hectare over 6 years. Payments to owners or communities are not included and could erase it. An earlier release reported US$735,000 for a 5% plan. Two corrections explain the change: tested risk shares and costs in 2026 dollars.
 
 Two limits matter most. The ranking comes from our risk model, not from the official Verra allocation. Protecting only the riskiest land may also push more clearing next door than the 20% assumed.
 
 ## Uncertainty
 
-Each method has 2,000 simulated cases with a fixed seed. They vary project effect, leakage, clearing rate, carbon stock and growth. Map error, future policy and legal risk are outside the range.
+A likely range holds nine of ten of 2,000 simulated cases with a fixed seed. Each case draws the values below. Triangular draws peak at the starting value.
+
+| Input | Low, start, high |
+|---|---|
+| Project effect | 24, 47, 68% |
+| Clearing that moves elsewhere | 0, 20, 40%, assumption |
+| Municipal clearing, PRODES | 2,235, 2,927, 3,490 hectares a year, six-year means in 2016–2025 |
+| Clearing share of each risk group | 200 resampled sets from the 2020–2025 test |
+| Local error of the risk map | Uploaded areas only, from test blocks of similar size |
+| Forest carbon | 88.7 to 133.9 metric tons per hectare, field plots |
+| M002 market factor | 70 or 90%, equal chance |
+| Regrowth | 0.8, 1.3, 1.8 metric tons of carbon per hectare a year |
+| Regrowth without a project | 6.5 to 7.4%, two periods |
+| Grazing that moves | 0, 10, 25%, assumption |
+| Credit price | 3.56, 5.66, 7.75 and 12.80, 18.14, 23.47 US dollars |
+| Protection cost | 4.50, 6.96, 9.42 US dollars per hectare a year; the upper value is an assumption |
+| Restoration cost | 191, 608, 1,024 US dollars per hectare |
+
+Some numbers have no range. Forest, clearing and loss areas are counts of map cells, and no field sample covers this municipality. Audit costs and fees are fixed. Future policy, legal risk and costs not counted here are outside every range.
 
 ## Known limits
 

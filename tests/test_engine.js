@@ -27,7 +27,19 @@ ok('protecting every hectare gives the full-area VM0048 result', () => { near(al
 ok('best plan by hand: volume, costs and net present value', () => {
   let px = 0, sh = 0; for (let i = 21; px * .09 < best.ha - .05; i--) { px += s.risk_bins_open[i]; sh += s.risk_bins_open[i] * m.risk_pixel_share[i]; }
   const q = m.quantity.prodes, ef = r.conservation.ef, base = q.mean_ha_yr * q.share_on_ten_year_forest * sh * 6 * ef, av = base * .47, U = (133.9 - 88.7) / 2 / (s.biomass_open_t_ha * .47), kept = av * (1 - U * .4307 / 1.6449), net = kept * .8 - base * .2;
-  near(best.net, net, 1e-4); const a = (1 - 1.1 ** -6) / .1, cost = 27500 + 5250 + Math.min(150000, 10000 + .25 * best.ha) + 35000 / 1.1 ** 5 + 25000 / 1.1 ** 6 + (4.5 * best.ha + 750) * a; near(best.money.npv, net / 6 * a * (5.66 - .23) - cost, 1e-3);
+  near(best.net, net, 1e-4); const a = (1 - 1.1 ** -6) / .1, up = 333.07 / 229.59, cost = 27500 * up + 5250 + Math.min(150000, 10000 + .25 * best.ha) + (30000 * up + 5000) / 1.1 ** 5 + (20000 * up + 5000) / 1.1 ** 6 + (6.96 * best.ha + 750) * a; near(best.money.npv, net / 6 * a * (5.66 - .23) - cost, 1e-3);
 });
-ok('simulated odds repeat and stay between 0 and 1', () => { const a = E.odds(s, m, p, best.ha), b = E.odds(s, m, p, best.ha); assert.deepStrictEqual(a, b); assert(a.gain > 0 && a.gain < 1 && a.p5 < a.p50 && a.p50 < a.p95); });
+const band = E.band(s, m, p, 'vm0048', best.ha);
+ok('ranges repeat, stay ordered and hold nine of ten cases around the middle estimate', () => {
+  assert.deepStrictEqual(band, E.band(s, m, p, 'vm0048', best.ha));
+  for (const o of E.options(s, m, p)) { const q = E.band(s, m, p, o.id, o.ha); for (const k of ['npv', 'net', 'breakEven', 'part']) assert(q[k].p5 <= q[k].p50 && q[k].p50 <= q[k].p95, o.id + k); assert(q.npv.p5 <= o.money.npv && o.money.npv <= q.npv.p95, o.id); assert(q.gain >= 0 && q.gain <= 1); }
+});
+ok('a fixed price narrows the range', () => { const q = E.band(s, m, { ...p, fixed: ['cPrice'] }, 'vm0048', best.ha); assert(q.npv.p95 - q.npv.p5 < band.npv.p95 - band.npv.p5); });
+ok('a small area carries the measured local error and gets a wider range', () => { const z = { ...s, pixels: 5000 / .09 }, q = E.band(z, m, p, 'vm0048', best.ha); assert.equal(E.local(s, m).length, 1); assert.equal(E.local(z, m).length, 41); assert(q.rate.p95 / q.rate.p50 > band.rate.p95 / band.rate.p50); });
+ok('old costs are in 2026 dollars', () => { near(E.AUDIT.validation, 27500 * 333.07 / 229.59); near(p.protect, 4.5 * 333.07 / 215.30, .001); });
+ok('clearing shares match the test on unseen years, not the fitted scores', () => {
+  const N = m.risk_bins_pixels, sh = N.map((c, i) => c * m.risk_pixel_share[i + 1]), sum = sh.reduce((a, b) => a + b, 0);
+  near(sh.slice(17).reduce((a, b) => a + b, 0) / sum, m.risk_test.test.ai_model.share_of_clearing_in_top_tenth, .01);
+  for (const w of m.risk_pixel_share_draws) for (let i = 2; i < 22; i++) assert(w[i] >= w[i - 1] * .99);
+});
 console.log(n + ' engine checks passed');

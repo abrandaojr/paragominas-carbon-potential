@@ -49,5 +49,6 @@ t = json.loads((P / 'outputs/placebo_test.json').read_text())[0]
 (OUT / 'data/story.json').write_text(json.dumps({
     'width': int(w), 'height': int(h), 'first_year': 1985, 'forest_ha': ha,
     'forecast_ha_yr': t['methods']['historical_mean']['baseline_ha_yr'], 'observed_ha_yr': t['observed_ha_yr'], 'areas': t['cells'],
+    'forecast_ratio_95': [round(1 + v / 100, 2) for v in t['methods']['historical_mean']['net_bias_95']],
     'scene': {'id': SCENE, 'date': '2026-07-03', 'source': 'Contains modified Copernicus Sentinel data 2026'}}))
 print(w, h, ha[0], ha[-1], {f.name: f.stat().st_size for f in (OUT / 'scene.jpg', OUT / 'scene_small.jpg', OUT / 'data/forest_years.bin.gz')})

@@ -94,6 +94,57 @@ def cells(values, i, size=33):
     return np.bincount(j, values)
 
 
+QUANTILES = np.r_[np.linspace(.1, .9, 17), .95, .98, .99]  # 21 risk bins
+BLOCK, DRAWS = 333, 400  # 10 km blocks; neighbouring pixels are cleared together, so blocks are resampled
+
+
+def isotonic(share, width):
+    """Clearing per pixel cannot fall as risk rises: pool adjacent bins that break the order."""
+    pools = []
+    for s, w in zip(share, width):
+        pools.append([s, w, 1])
+        while len(pools) > 1 and pools[-2][0] / pools[-2][1] > pools[-1][0] / pools[-1][1]:
+            b, a = pools.pop(), pools.pop()
+            pools.append([a[0] + b[0], a[1] + b[1], a[2] + b[2]])
+    rate = np.concatenate([[s / w] * k for s, w, k in pools])
+    return rate * width / (rate * width).sum()
+
+
+def blocks(p, truth, i, n=1000):
+    """Counts of standing (0) and cleared (1) pixels by 10 km block and by quantile of the score."""
+    r, c = np.unravel_index(i, mask.shape)
+    _, k = np.unique((r // BLOCK).astype('int64') * 10000 + c // BLOCK, return_inverse=True)
+    q = np.digitize(p, np.unique(np.quantile(p, np.linspace(0, 1, n + 1)[1:-1])))
+    side = q.max() + 1
+    return np.bincount((k * side + q) * 2 + truth, minlength=(k.max() + 1) * side * 2).reshape(-1, side, 2).astype(float)
+
+
+def auc(h):
+    neg, pos = h[:, 0], h[:, 1]
+    return float((pos * (np.cumsum(neg) - neg / 2)).sum() / (pos.sum() * neg.sum()))
+
+
+def top_share(h, part=.1):
+    n, pos = h.sum(1)[::-1], h[::-1, 1]
+    return float(np.interp(part * n.sum(), np.r_[0, np.cumsum(n)], np.r_[0, np.cumsum(pos)]) / pos.sum())
+
+
+def local_error(expected, truth, i, km):
+    """Observed over expected clearing in blocks of one size, as 41 quantiles weighted by expected clearing."""
+    size = int(round(km / .03))
+    n, e, o = (cells(v, i, size) for v in (np.ones(len(i)), expected, truth))
+    keep = (n > .2 * size * size) & (e > 0)
+    x, w = o[keep] / e[keep], e[keep]
+    k = np.argsort(x)
+    q = np.interp(np.linspace(.0125, .9875, 41), (np.cumsum(w[k]) - w[k] / 2) / w.sum(), x[k])
+    return {'km': km, 'blocks': int(keep.sum()), 'mean': round(float(np.average(x, weights=w)), 3),
+            'ratio': [round(float(v), 3) for v in q / q.mean()]}
+
+
+def interval(v, d=3):
+    return [round(float(x), d) for x in np.percentile(v, [2.5, 97.5])]
+
+
 if __name__ == '__main__':
     da, xa = state(2013)
     ya = target(2013)
@@ -117,6 +168,35 @@ if __name__ == '__main__':
                     'share_of_clearing_in_top_tenth': round(float(truth[top].sum() / truth.sum()), 3),
                     'mean_abs_error_ha_per_1km_cell': round(float(np.abs(est - obs)[size > 10].mean()), 3),
                     'correlation_1km': round(float(np.corrcoef(est[size > 10], obs[size > 10])[0, 1]), 3)}
+    h = {'ai_model': blocks(pm, truth, test), 'edge_benchmark': blocks(pe, truth, test)}
+    # Observed clearing by risk bin in years the model had not seen: this, not the fitted score, sets the shares
+    tb = np.digitize(pm, np.quantile(pm, QUANTILES))
+    r, c = np.unravel_index(test, mask.shape)
+    _, k = np.unique((r // BLOCK).astype('int64') * 10000 + c // BLOCK, return_inverse=True)
+    hit = np.bincount(k * 21 + tb, truth, minlength=(k.max() + 1) * 21).reshape(-1, 21)
+    size21 = np.bincount(k * 21 + tb, minlength=(k.max() + 1) * 21).reshape(-1, 21)
+    predicted = np.bincount(k, pm, minlength=k.max() + 1)
+    width = np.bincount(tb, minlength=21) / len(tb)
+    observed = isotonic(hit.sum(0) / hit.sum(), width)
+    calibrated = (observed / np.bincount(tb, minlength=21))[tb] * truth.sum()
+    local = [local_error(calibrated, truth, test, km) for km in (2.5, 5, 10, 20, 40)]
+    boot, gain, ratio, draws = {n: [] for n in h}, [], [], []
+    for _ in range(DRAWS):
+        w = np.bincount(rng.integers(0, len(hit), len(hit)), minlength=len(hit))
+        now = {n: np.tensordot(w, a, 1) for n, a in h.items()}
+        for n, a in now.items():
+            boot[n].append((auc(a), top_share(a)))
+        gain.append(np.subtract(boot['ai_model'][-1], boot['edge_benchmark'][-1]))
+        ratio.append((w @ hit).sum() / (w @ predicted))
+        rate = (w @ hit) / np.maximum(w @ size21, 1)
+        draws.append(isotonic(rate * width / (rate * width).sum(), width))
+    for n, v in boot.items():
+        v = np.array(v)
+        ev[n]['auc_95'], ev[n]['top_tenth_95'] = interval(v[:, 0]), interval(v[:, 1])
+    ev['auc_gain_95'], ev['top_tenth_gain_95'] = interval(np.array(gain)[:, 0]), interval(np.array(gain)[:, 1])
+    ev['observed_to_predicted'] = round(float(truth.sum() / pm.sum()), 2)
+    ev['observed_to_predicted_95'] = interval(ratio, 2)
+    ev['bootstrap'] = {'block_km': round(BLOCK * .03, 1), 'blocks': len(hit), 'draws': DRAWS}
     ev['prevalence'] = round(float(truth.mean()), 5)
     ev['quantity_ratio_predicted_to_observed'] = round(float(pm.sum() / truth.sum()), 3)
     j, _ = draw(db & mask, yb, 60_000)
@@ -126,11 +206,11 @@ if __name__ == '__main__':
     dc, xc = state(2025)
     i = np.flatnonzero(dc & mask)
     p = score(final, xc, i)
-    cuts = np.quantile(p, np.r_[np.linspace(.1, .9, 17), .95, .98, .99])  # 21 risk bins
+    cuts = np.quantile(p, QUANTILES)
     b = np.digitize(p, cuts)
     n = np.bincount(b, minlength=21)
-    weight = np.bincount(b, p, minlength=21) / n
-    weight = weight / (weight * n).sum()  # each pixel's share of municipal clearing
+    fitted = np.bincount(b, p, minlength=21) / p.sum()
+    weight = observed / n  # each pixel's share of municipal clearing, from the test years
     risk = np.zeros(mask.shape, 'uint8')
     risk.ravel()[i] = b + 1
     np.save(L / 'risk.npy', risk)
@@ -139,7 +219,11 @@ if __name__ == '__main__':
            'test': ev, 'test_forest_ha': round(len(test) * .09), 'test_cleared_ha': round(float(truth.sum()) * .09),
            'predictors': [{'name': a, 'auc_drop': round(float(v), 4)} for a, v in
                           sorted(zip(NAMES, imp.importances_mean), key=lambda q: -q[1])],
-           'bins': {'pixel_share_of_municipal_clearing': weight.tolist(), 'pixels': n.tolist()},
+           'bins': {'pixel_share_of_municipal_clearing': weight.tolist(), 'pixels': n.tolist(),
+                    'share_observed_2020_2025': [round(float(v), 5) for v in observed],
+                    'share_fitted_by_final_model': [round(float(v), 5) for v in fitted],
+                    'share_draws': [[round(float(v), 5) for v in d] for d in draws[:200]]},
+           'local_error': local,
            'forest_scored_ha': round(len(i) * .09)}
     json.dump(out, open(OUT / 'risk_model.json', 'w'), indent=1)
     print(json.dumps(out, indent=1)[:2600])

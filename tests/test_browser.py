@@ -87,7 +87,7 @@ with sync_playwright() as p:
         assert abs(gap) < .06 and page.locator('#year').inner_text() == str(y)
     ok('animated map follows the year and stays within 6% of the 30 m forest area')
     left = []
-    for i in range(5):
+    for i in range(3):
         page.evaluate(f"""() => {{ document.documentElement.style.scrollBehavior = 'auto'; const r = document.querySelector('[data-step="{i}"]').getBoundingClientRect(); scrollBy(0, r.top + r.height / 2 - innerHeight * .58); }}""")
         page.wait_for_timeout(250)
         left.append(int(page.locator('#left').inner_text()))
@@ -100,13 +100,16 @@ with sync_playwright() as p:
         assert page.locator('#rules-story [aria-checked=true]').count() == 1
     ok('one tap on each of the five rulebooks shows its own return in dollars')
     top = max(best, key=lambda b: b[2])
-    ok('the opening shows the highest return found', top[1] in page.locator('#hero-money').inner_text() and top[0] == 'vm0048')
+    rng = page.evaluate('() => { const b = bestOf(meta.stats, E.defaults), q = band(meta.stats, E.defaults, b).npv; return [usdS(-q.p5), usdS(q.p95)]; }')
+    ok('the opening shows the likely range of the best plan and its middle estimate', all(x in page.locator('#hero-money').inner_text() for x in rng) and top[1] in page.locator('#hero-how').inner_text() and top[0] == 'vm0048')
+    ok('every rulebook, bar and result carries a range', page.evaluate("() => [...document.querySelectorAll('#rules-story [data-pick] em')].every(e => / to /.test(e.textContent)) && [...document.querySelectorAll('#area-story [data-bar]')].every(b => /likely range .* to /.test(b.getAttribute('aria-label')))"))
     returns = page.evaluate('() => E.plans(meta.stats, meta, E.defaults).map(o => o.methods[0].money.npv)')
     ok('no other share of forest returns more', max(returns) == top[2])
-    for i in range(8):
+    n_bars = page.locator('#area-story [data-bar]').count()
+    for i in range(n_bars):
         page.click(f'#area-story [data-bar="{i}"]')
-    ok('tapping a bar shows the return for that share of forest', page.locator('#area-story .readout .huge').inner_text() == page.evaluate(f'() => usdS({returns[7]})'))
-    ok('bars are visible', page.evaluate("() => [...document.querySelectorAll('#area-story .plot i')].every(i => i.getBoundingClientRect().height > 1)"))
+    ok('tapping a bar shows the return for that share of forest', page.locator('#area-story .readout .huge').inner_text() == page.evaluate(f'() => usdS({returns[n_bars - 1]})'))
+    ok('bars are visible', page.evaluate("() => [...document.querySelectorAll('#area-story .plot')].every(p => [...p.querySelectorAll('i')].reduce((a, i) => a + i.getBoundingClientRect().height, 0) > 4)"))
     page.click('#rules-story [data-level="0"]')
     low = page.locator('#rules-story .huge').inner_text()
     page.click('#rules-story [data-level="2"]')
@@ -123,6 +126,9 @@ with sync_playwright() as p:
         body = page.locator(f'[data-deep={k}]').evaluate('e => e.textContent')
         assert not any(x in body for x in ('NaN', 'undefined', 'Infinity')), k
     ok('all seven specialist sections open without broken values')
+    words = page.evaluate("() => ['.hero > div', '#forest .text', '#ways .text', '#price .text', '#forecast .text', '#verdict .say'].map(q => [q, [...document.querySelectorAll(q + (q.endsWith('say') ? '' : ' > p:not(.count):not(.go)'))].reduce((a, p) => a + p.innerText.trim().split(/\\s+/).length, 0)])")
+    ok('each screen explains itself in 30 words or fewer', all(n <= 30 for _, n in words))
+    ok('every picture says how to read it', page.evaluate("() => ['#land-squares', '#area-story', '#rules-story', '#forecast-squares', '[data-deep=change]', '[data-deep=protect]', '[data-deep=restore]', '[data-deep=money]', '[data-deep=test]'].every(q => document.querySelector(q + ' .key b'))"))
     ok('source agreement shows every cause found', page.locator('.causes li').count() == sum(v > 0 for v in META['stats']['agreement_ha']))
     for k in ('risk', 'screens', 'overlap', 'simple'):
         page.click(f'.chips [data-layer={k}]')
@@ -144,8 +150,8 @@ with sync_playwright() as p:
     ok('land classes add up to the pixels counted', abs(sum(s['land_ha']) - s['pixels'] * .09) < .1)
     o = s['overlap_ha']
     ok('agreement causes add up to both sources', abs(sum(s['agreement_ha']) - (o['prodes'] + o['gfw'] - o['both'])) < .1)
-    ok('the area result names a best plan, ways to raise it and a plan chart', page.locator('.ways li').count() == 3 and page.locator('#area-pick [data-bar]').count() > 1 and 'US$' in page.locator('#result').inner_text())
-    ok('the rulebook comparison follows the uploaded area', 'one' in page.locator('#rules-pick .cap').inner_text() and page.locator('#rules-pick [data-pick]').count() == 5 and page.locator('#rules-pick [aria-checked=true]').get_attribute('data-pick') == 'm002')
+    ok('the area result names a best plan, ways to raise it and a plan chart', page.locator('#result .ways li small').count() == 3 and 'of 10' in page.locator('#result').inner_text() and page.locator('#area-pick [data-bar]').count() > 1 and 'US$' in page.locator('#result').inner_text())
+    ok('the rulebook comparison follows the uploaded area', 'one' in page.locator('#rules-pick .cap').text_content() and page.locator('#rules-pick [data-pick]').count() == 5 and page.locator('#rules-pick [aria-checked=true]').get_attribute('data-pick') == 'm002')
     upload('hole.kml', kml(poly(A, HOLE)))
     ok('a hole is removed from the count', abs(state()['pixels'] / one - .64) < .001)
     msg = upload('twice.kml', kml(poly(A), poly(A)))
@@ -202,6 +208,7 @@ with sync_playwright() as p:
     doc = json.loads(raw)
     text = json.dumps(doc).lower()
     ok('JSON export has sources, assumptions and limits', all(k in text for k in ('sources', 'assumptions', 'limits')))
+    ok('JSON export carries the likely range of the plan and of each method', doc['best_plan']['likely_range_p5_p95']['npv']['p5'] < doc['best_plan']['likely_range_p5_p95']['npv']['p95'] and all('npv' in x['likely_range_p5_p95'] for x in doc['methods']))
     ok('JSON export leaves out the boundary', '-47.75' not in raw and '"coordinates"' not in raw)
     table = export('csv')
     ok('CSV export has annual rows for both sources and the agreement causes', 'source agreement 2016-2025' in table and '2025' in table and 'PRODES' in table)

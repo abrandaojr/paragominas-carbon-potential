@@ -78,15 +78,21 @@ def placebo(start, ids, S, n, strat, hit_map, pre):
         d = S[far]
         rows.append(baselines(S[i], start, None if pre is None else float(own @ pre * q), float(own @ rate * q), d, d.mean(0)))
     obs, w, out = S[:, t:t + 6].mean(1), n * PX, {}
+    # Neighbouring cells are cleared together, so 10 km blocks of cells are resampled, not single cells
+    _, g = np.unique((ids // 1000 // 2) * 1000 + ids % 1000 // 2, return_inverse=True)
+    pick = np.random.default_rng(rm.SEED).integers(0, g.max() + 1, (2000, g.max() + 1))
+    times = np.stack([np.bincount(d, minlength=g.max() + 1) for d in pick])
+    ci = lambda a, b, k: [round(float(v), 3) for v in np.percentile((times @ np.bincount(g, a * w)) / (times @ np.bincount(g, b * w)) * k, [2.5, 97.5])]
     for k in rows[0]:
         b = np.array([e[k] for e in rows]); gap = b - obs
         false = (np.maximum(gap, 0) * w).sum()
         out[k] = {'baseline_ha_yr': round(float((b * w).sum() / 100), 1), 'false_credit_ha_yr': round(float(false / 100), 1),
                   'false_credit_share_of_baseline': round(float(false / (b * w).sum()), 3),
                   'net_bias_percent': round(float((gap * w).sum() / (obs * w).sum() * 100), 1),
+                  'net_bias_95': ci(gap, obs, 100), 'false_credit_share_95': ci(np.maximum(gap, 0), b, 1),
                   'mean_abs_error_pct_points': round(float(np.average(np.abs(gap), weights=w)), 4)}
     return {'start': start, 'reference': f'{max(2008, start-10)}-{start-1}', 'period': f'{start}-{start+5}', 'cells': len(ids), 'cell_km': 5.01,
-            'minimum_forest_ha': 500, 'forest_ha': round(float(w.sum())), 'observed_ha_yr': round(float((obs * w).sum() / 100), 1), 'methods': out}
+            'minimum_forest_ha': 500, 'bootstrap': {'block_km': 10.0, 'blocks': int(g.max() + 1), 'draws': 2000}, 'forest_ha': round(float(w.sum())), 'observed_ha_yr': round(float((obs * w).sum() / 100), 1), 'methods': out}
 
 
 if __name__ == '__main__':

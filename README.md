@@ -1,6 +1,6 @@
 # CarbonWorth AI
 
-CarbonWorth AI looks for the plan with the highest dollar return from forest carbon in Paragominas, Pará, Brazil. It covers the whole municipality or any area uploaded as KML or KMZ. It needs no account, fee or installation.
+CarbonWorth AI is a prospecting tool. It shows where in Paragominas, Pará, Brazil, a forest carbon project may be worth a field study, with the likely loss and gain of the best plan in dollars. It does not predict income. It covers the whole municipality or any area uploaded as KML or KMZ. It needs no account, fee or installation.
 
 **Open the tool:** https://abrandaojr.github.io/paragominas-carbon-potential/
 
@@ -13,11 +13,11 @@ The page tells one story in six steps, ends with what to ask the seller, and the
 | 1 | What happened to the forest? | It shrank by 307,918 hectares, one-fifth, from 1985 to 2025 |
 | 2 | How can land earn credits? | 50 of every 100 hectares could be protected and 16 could grow back |
 | 3 | How much becomes credits? | 33 of every 100 tons protected under VM0048, and none under M002 |
-| 4 | How much forest should a project protect? | The 5% at highest risk, 43,346 hectares, returns about US$735,000 after costs. Protecting all the open forest loses US$13.9 million |
-| 5 | Which methodology pays more? | VM0048 gives the best return. M002 leaves no credits to sell. The three restoration methods lose US$14.8 to 29.8 million at 2026 mid-range prices |
-| 6 | Can the forecast be wrong? | Yes. A past average was 2.6 times too high in 2014–2019. The same error would turn the gain into a loss of US$300,000 |
+| 4 | How much forest should a project protect? | The 2% at highest risk, 17,081 hectares. The likely range runs from a loss of US$643,000 to a gain of US$1.17 million, with a middle estimate of US$104,000. Protecting all the open forest loses US$15.4 to 31.1 million |
+| 5 | Which methodology pays more? | VM0048 gives the best middle estimate. M002 leaves no credits to sell. The three restoration methods lose US$14.8 to 29.8 million at the middle estimate, and gain in at most 17% of simulated cases |
+| 6 | Can the forecast be wrong? | Yes. A past average was 2.6 times too high in 2014–2019 (95% interval 1.7 to 4.0). The same error would turn the middle estimate into a loss of US$349,000 |
 
-The return is a net present value over 6 years at a 10% discount rate. It was positive in 71% of 2,000 simulated cases. It leaves out land purchase, lost farm income, taxes and payments to communities. It is not investment advice.
+The return is a net present value over 6 years at a 10% discount rate. It was positive in 55% of 2,000 simulated cases, and nine of ten cases fall inside the likely range. It leaves out land purchase, lost farm income, taxes and payments to communities. It is not investment advice.
 
 tCO₂e means metric tons of carbon dioxide equivalent. All credit volumes are screening scenarios. None is certified, and methods for the same land must not be added.
 
