@@ -21,12 +21,12 @@
 <main id="main">
   <section class="hero">
     <picture><source media="(max-width:760px)" srcset="scene_small.jpg"><img src="scene.jpg" width="2400" height="1350" alt="Satellite view of dark green forest crossed by roads, with pale farm fields cut into it" fetchpriority="high"></picture>
-    <div><h1>Is this forest ready to sell carbon?</h1><p class="no">Not yet.</p><p>Five short steps show why.</p><p class="go"><a class="button light" href="#forest">Show me why</a><a class="button ghost" href="#check">Check your own area</a></p></div>
+    <div><h1>Is this forest ready to sell carbon?</h1><p class="no">Not yet.</p><p>Six short steps show why.</p><p class="go"><a class="button light" href="#forest">Show me why</a><a class="button ghost" href="#check">Check your own area</a></p></div>
     <small>Paragominas, in the Brazilian Amazon, July 3, 2026. Contains modified Copernicus Sentinel data 2026.</small>
   </section>
 
   <section class="chapter dark" id="forest"><div class="wrap split">
-    <div class="text"><p class="count">Step 1 of 5</p><h2 id="forest-title">Paragominas lost <span class="nb">one-fifth</span> of its forest in 40 years</h2><p id="forest-text"></p><p id="forest-now"></p></div>
+    <div class="text"><p class="count">Step 1 of 6</p><h2 id="forest-title">Paragominas lost <span class="nb">one-fifth</span> of its forest in 40 years</h2><p id="forest-text"></p><p id="forest-now"></p></div>
     <figure class="time"><canvas id="years" role="img" aria-label="Map of forest in Paragominas, one frame per year from 1985 to 2025"></canvas>
       <div class="clock"><output id="year" for="slider">1985</output><span id="year-ha"></span></div>
       <div class="play"><button id="play" type="button" aria-label="Play the years">Play</button><input id="slider" type="range" min="1985" max="2025" value="1985" aria-label="Year"></div>
@@ -34,7 +34,7 @@
   </div></section>
 
   <section class="chapter" id="ways"><div class="wrap split flip">
-    <div class="text"><p class="count">Step 2 of 5</p><h2>The land can earn carbon credits in two ways</h2><p>One credit is one metric ton of carbon dioxide kept out of the air, or taken out of it. Companies buy credits to make up for their own emissions.</p><dl><dt>Protect</dt><dd>Keep standing forest from being cleared.</dd><dt>Grow back</dt><dd>Let old pasture become forest again.</dd></dl></div>
+    <div class="text"><p class="count">Step 2 of 6</p><h2>The land can earn carbon credits in two ways</h2><p>One credit is one metric ton of carbon dioxide kept out of the air, or taken out of it. Companies buy credits to make up for their own emissions.</p><dl><dt>Protect</dt><dd>Keep standing forest from being cleared.</dd><dt>Grow back</dt><dd>Let old pasture become forest again.</dd></dl></div>
     <div id="land-squares"></div>
   </div></section>
 
@@ -43,16 +43,21 @@
       <div class="stage"><p class="left"><b id="left">100</b><span id="left-label">tons protected</span></p><div class="squares" id="walk-squares" role="img" aria-label="One hundred squares, one for each ton"></div></div>
       <div class="steps" id="walk-steps"></div>
     </div>
-    <div id="grow"></div>
   </div></section>
 
-  <section class="chapter" id="price"><div class="wrap split">
-    <div class="text"><p class="count">Step 4 of 5</p><h2>Each credit would cost more than buyers pay</h2><p id="price-text"></p></div>
+  <section class="chapter" id="rules"><div class="wrap">
+    <p class="count">Step 4 of 6</p><h2>Change the rulebook, and the answer changes</h2>
+    <p class="say">A rulebook, also called a methodology, decides how many tons can be sold. Tap one.</p>
+    <div id="rules-story"></div>
+  </div></section>
+
+  <section class="chapter pale" id="price"><div class="wrap split">
+    <div class="text"><p class="count">Step 5 of 6</p><h2>Each credit would cost more than buyers pay</h2><p id="price-text"></p></div>
     <div id="price-bars"></div>
   </div></section>
 
-  <section class="chapter pale" id="forecast"><div class="wrap split flip">
-    <div class="text"><p class="count">Step 5 of 5</p><h2 id="forecast-title"></h2><p>Credits depend on a forecast: how much forest would fall <b>without</b> the project. If it is too high, buyers pay to save trees that nobody was going to cut.</p><p id="forecast-text"></p></div>
+  <section class="chapter" id="forecast"><div class="wrap split flip">
+    <div class="text"><p class="count">Step 6 of 6</p><h2 id="forecast-title"></h2><p>Credits depend on a forecast: how much forest would fall <b>without</b> the project. If it is too high, buyers pay to save trees that nobody was going to cut.</p><p id="forecast-text"></p></div>
     <div id="forecast-squares"></div>
   </div></section>
 
@@ -72,6 +77,7 @@
         <div id="map" role="region" aria-label="Map of the selected area"></div><div id="legend"></div></div>
       <div id="result" tabindex="-1" aria-live="polite"></div>
     </div>
+    <div id="rules-area"></div>
   </div></section>
 
   <section class="chapter pale" id="evidence"><div class="wrap">
