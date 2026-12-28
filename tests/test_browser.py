@@ -64,37 +64,55 @@ with sync_playwright() as p:
         return page.locator('#status').inner_text()
 
     def export(kind):
-        page.click('#tab-next')
         with page.expect_download() as d:
             page.click(f'[data-do={kind}]')
         return Path(d.value.path()).read_text(encoding='utf-8-sig')
 
     state = lambda: page.evaluate('() => JSON.parse(JSON.stringify(stats))')
     ready(page)
-    first = [u for _, u, _ in sent if '.bin.gz' in u]
+    first = [u for _, u, _ in sent if '.bin.gz' in u and 'forest_years' not in u]
     ok('page opens without an account and loads no analysis grid at first', not first)
     ok('no sign-in, password or key field', page.locator('input[type=password], input[type=email]').count() == 0)
-    for s in ('land', 'risk', 'credits', 'money', 'trust', 'next'):
-        page.click('#tab-' + s)
-        page.wait_for_timeout(150)
-        assert page.locator('#panel h2').first.inner_text().strip()
-        assert page.locator('#panel details[open]').count() == 0, 'details start closed'
-        body = page.locator('#panel').evaluate('e => e.textContent')
-        assert not any(x in body for x in ('NaN', 'undefined', 'Infinity')), s
-    ok('all six steps draw without broken values')
-    page.click('#tab-risk')
-    page.click('[data-deep=change] > summary')
-    page.wait_for_function("document.querySelector('.leaflet-image-layer').src.includes('map_overlap')")
-    ok('opening the source comparison shows its map')
+    story = page.locator('main').evaluate('e => e.textContent')
+    ok('story draws without broken values', not any(x in story for x in ('NaN', 'undefined', 'Infinity', 'null')))
+    ok('five numbered steps', page.locator('.count').count() == 5)
+    page.wait_for_selector('#years[data-ready]')
+    tale = json.loads((Path(__file__).resolve().parents[1] / 'outputs/site/dist/data/story.json').read_text())
+    count = """() => { const c = document.getElementById('years'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] === 31 && d[i + 1] === 141) n++; return n * 9; }"""
+    for y in (1985, 2000, 2025):
+        page.evaluate(f"() => {{ const s = document.getElementById('slider'); s.value = {y}; s.dispatchEvent(new Event('input')); }}")
+        real = tale['forest_ha'][y - 1985]
+        gap = page.evaluate(count) / real - 1
+        print(f'animated map against the 30 m area, {y}: {gap:+.1%}')
+        assert abs(gap) < .06 and page.locator('#year').inner_text() == str(y)
+    ok('animated map follows the year and stays within 6% of the 30 m forest area')
+    left = []
+    for i in range(5):
+        page.evaluate(f"""() => {{ document.documentElement.style.scrollBehavior = 'auto'; const r = document.querySelector('[data-step="{i}"]').getBoundingClientRect(); scrollBy(0, r.top + r.height / 2 - innerHeight * .58); }}""")
+        page.wait_for_timeout(250)
+        left.append(int(page.locator('#left').inner_text()))
+    v = page.evaluate('() => { const m = E.compute(meta.stats, meta, E.defaults).conservation.methods[0]; return m.net / m.gross * 100; }')
+    ok('the 100 tons shrink step by step to the VM0048 share', left[0] == 100 and left == sorted(left, reverse=True) and abs(left[-1] - v) < 1)
+    deep = lambda k: page.evaluate(f"() => {{ document.querySelector('[data-deep={k}]').open = true; }}")
+    ok('specialist sections start closed', page.locator('.deep[open]').count() == 0)
+    for k in ('land', 'change', 'protect', 'restore', 'money', 'test', 'decide'):
+        deep(k)
+        page.wait_for_function(f"document.querySelector('[data-deep={k}] h3') && !document.querySelector('[data-deep={k}] h3').textContent.includes('Loading')")
+        body = page.locator(f'[data-deep={k}]').evaluate('e => e.textContent')
+        assert not any(x in body for x in ('NaN', 'undefined', 'Infinity')), k
+    ok('all seven specialist sections open without broken values')
     ok('source agreement shows every cause found', page.locator('.causes li').count() == sum(v > 0 for v in META['stats']['agreement_ha']))
-    for k in ('prodes', 'gfw', 'overlap'):
-        page.click(f'#panel [data-layer={k}]')
+    for k in ('risk', 'screens', 'overlap', 'simple'):
+        page.click(f'.chips [data-layer={k}]')
         page.wait_for_function(f"document.querySelector('.leaflet-image-layer').src.includes('map_{k}')")
-    ok('map switches between PRODES, Global Forest Watch and agreement')
-    page.click('#tab-land')
-    page.focus('#tab-land')
-    page.keyboard.press('ArrowRight')
-    ok('steps move with the arrow keys', page.evaluate('document.activeElement.id') == 'tab-risk')
+    for k in ('prodes', 'gfw'):
+        page.click(f'#deep [data-layer={k}]')
+        page.wait_for_function(f"document.querySelector('.leaflet-image-layer').src.includes('map_{k}')")
+    ok('map switches between all six layers')
+    page.focus('#slider')
+    before = page.locator('#year').inner_text()
+    page.keyboard.press('ArrowLeft')
+    ok('the year slider works with the keyboard', page.locator('#year').inner_text() != before)
 
     # Accepted boundaries
     upload('one.kml', kml(poly(A)))
@@ -140,9 +158,7 @@ with sync_playwright() as p:
     # Assumptions and exports
     volumes = lambda: page.evaluate('() => allMethods().map(m => m.net)')
     base = volumes()
-    page.click('#tab-credits')
-    page.click('[data-deep=protect] > summary')
-    page.click('.adjust summary')
+    page.locator('.adjust summary').first.click()
     page.locator('[data-p=effect]').first.fill('10')
     page.keyboard.press('Tab')
     page.wait_for_timeout(300)
@@ -186,13 +202,13 @@ with sync_playwright() as p:
     phone = browser.new_context(viewport={'width': 390, 'height': 844}, has_touch=True).new_page()
     phone.on('pageerror', lambda e: errors.append(str(e)))
     ready(phone)
-    for s in ('land', 'risk', 'credits', 'money', 'trust', 'next'):
-        phone.click('#tab-' + s)
-        phone.wait_for_timeout(150)
-        assert phone.evaluate('document.documentElement.scrollWidth') <= 390, s
+    assert phone.evaluate('document.documentElement.scrollWidth') <= 390
     phone.click('#sample')
-    phone.wait_for_function("document.getElementById('area-name').textContent === 'Sample area'", timeout=60000)
-    ok('phone: no sideways scrolling in any step and the sample area works')
+    phone.wait_for_function("document.querySelector('.where')?.textContent.startsWith('Sample area')", timeout=60000)
+    phone.evaluate("document.querySelectorAll('.deep').forEach(d => d.open = true)")
+    phone.wait_for_timeout(1200)
+    assert phone.evaluate('document.documentElement.scrollWidth') <= 390
+    ok('phone: no sideways scrolling, even with every section open, and the sample area works')
 
     # Memory: twelve analyses in a row
     for _ in range(12):

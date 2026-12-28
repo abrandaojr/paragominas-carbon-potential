@@ -19,7 +19,6 @@ const METHODS = {
     why: 'Deducts regrowth measured on comparable pasture, leakage and the flat 20% buffer option.', gap: 'The protocol asks for a project-specific uncertainty analysis. No number is applied here, so the volume may be too high.', url: 'https://registry.isometric.com/protocol/reforestation/1.2' }
 };
 const BASE = { historical_mean: ['Historical average', '2010–2019 average carried forward, as in earlier project baselines'], linear_trend: ['Linear trend', '2010–2019 trend extended'], risk_allocation: ['Risk allocation', 'Clearing rates of 2014–2019 by risk group, the logic behind VM0048'], matched_pixels: ['Matched pixels', 'Clearing on similar forest elsewhere in the municipality'], synthetic_control: ['Synthetic control', 'Weighted mix of other areas with the same clearing history'], difference_in_differences: ['Difference in differences', 'Past clearing plus the change seen elsewhere'] };
-const STEPS = [['land', 'Land'], ['risk', 'Risk'], ['credits', 'Credits'], ['money', 'Money'], ['trust', 'Trust'], ['next', 'Next step']];
 const LAYERS = {
   simple: { t: 'What is on the land in 2025', k: [[1, 'Forest 10 years or older'], [2, 'Young or damaged forest'], [3, 'Old pasture that was once forest']], x: 'No color: farms, towns, water and other land' },
   land: { t: 'Land cover in 2025', k: [[1, 'Forest standing at least 10 years'], [2, 'Younger or recently disturbed forest'], [3, 'Pasture cleared at least 10 years ago'], [4, 'Pasture with recent forest'], [5, 'Pasture, no forest record'], [6, 'Crops and other uses'], [7, 'Other native vegetation'], [8, 'Water']] },
@@ -28,17 +27,16 @@ const LAYERS = {
   risk: { t: 'Where forest is most likely to be cleared next (model, after 2025)', k: [[1, 'Low'], [2, 'Medium'], [3, 'High'], [4, 'Very high']] },
   screens: { t: 'Areas that need a rights or legal check', k: [[5, 'Conservation unit'], [4, 'Indigenous land'], [1, 'Rural settlement'], [2, 'Undesignated public forest'], [3, 'Federal embargo']] }
 };
-let meta, stats, result, table = null, params = { ...E.defaults }, step = 'land', layer = 'simple', map, outline, picked, image, worker, request = 0, geometry = null, name = 'Paragominas', upload = null, cf = null, libs = null;
+let meta, stats, result, table = null, params = { ...E.defaults }, story, layer = 'simple', map, outline, picked, image, worker, request = 0, geometry = null, name = 'Paragominas', upload = null, cf = null, libs = null;
 const whole = () => geometry === null, total = () => stats.land_ha.reduce((a, b) => a + b, 0);
 const say = (t, bad = false) => { $('status').textContent = t; $('status').classList.toggle('error', bad); };
-const width = () => Math.max(290, Math.min(720, $('panel').clientWidth || 340));
+const width = () => Math.max(290, Math.min(720, $('deep').clientWidth - 2 || 340));
 
 const everyMethod = () => [...result.conservation.methods.map(x => ({ ...x, k: 'c' })), ...result.restoration.methods.map(x => ({ ...x, k: 'r' }))];
 const pays = x => x.net > 0 && x.money.breakEven && x.money.breakEven <= E.ranges[x.k + 'Price'][2];
-function headline() {
-  const here = whole() ? 'Paragominas' : 'this area', any = everyMethod().some(x => x.net > 0), good = everyMethod().some(pays);
-  $('headline').textContent = `Is forest carbon in ${here} ready to buy?`;
-  $('answer').innerHTML = !any ? '<b>No.</b> The public maps leave no credits to sell here.' : good ? '<b>Maybe.</b> At least one way of counting credits covers its costs at 2026 prices. A field study must confirm it.' : '<b>Not yet.</b> The land could produce credits, but each one would cost more than buyers paid in 2026.';
+function verdict() {
+  const any = everyMethod().some(x => x.net > 0);
+  return !any ? ['No', 'The public maps leave no credits to sell here.'] : everyMethod().some(pays) ? ['Maybe', 'At least one way of counting credits covers its costs at 2026 prices. A field study must confirm it.'] : ['Not yet', 'This land could produce credits, but each one would cost more than buyers paid in 2026.'];
 }
 const trio = a => '<div class="trio">' + a.map(([v, t]) => `<div><strong>${v}</strong><span>${t}</span></div>`).join('') + '</div>';
 const fig = (svg, cap) => `<figure>${svg}<figcaption>${cap}</figcaption></figure>`;
@@ -62,7 +60,7 @@ const DEEP = {
     const po = o.prodes - o.both, go_ = o.gfw - o.both;
     return `<h2>${either > 0 ? `PRODES and Global Forest Watch agree on ${pct(o.both / either, 0)} of the loss that either one maps` : 'Neither source maps forest loss here since 2016'}</h2>
     ${trio([[area(o.both), 'hectares mapped by both, 2016–2025'], [area(po), 'hectares only in PRODES'], [area(go_), 'hectares only in Global Forest Watch']])}
-    <div class="seg" role="group" aria-label="Map layer">${[['overlap', 'Agreement'], ['prodes', 'PRODES'], ['gfw', 'Global Forest Watch']].map(([k, x]) => `<button type="button" data-layer="${k}" aria-pressed="${layer === k}">${x}</button>`).join('')}</div>
+    <div class="actions">${[['overlap', 'Map where they agree'], ['prodes', 'Map PRODES'], ['gfw', 'Map Global Forest Watch']].map(([k, x]) => `<button type="button" data-layer="${k}">${x}</button>`).join('')}</div>
     ${either > 0 ? `<p>Most of what PRODES maps is also in Global Forest Watch${o.prodes > 0 ? ` (${pct(o.both / o.prodes, 0)})` : ''}. The reverse does not hold${o.gfw > 0 ? ` (${pct(o.both / o.gfw, 0)})` : ''}, because the two maps record different events.</p>
     ${o.both > 0 ? `<h3>Where they agree (hectares)</h3>${list([[g[1], 1, 'Same place, dates within one year', 'Both saw the clearing at about the same time.'], [g[2], 2, 'Same place, dates further apart', 'Global Forest Watch keeps one loss date per map cell. PRODES dates the clearing. A fire or logging can come years before the clearing, so the first date can be older.']])}` : ''}
     ${po > 0 ? `<h3>Only in PRODES, and why (hectares)</h3>${list([[g[3], 3, 'Loss recorded before 2016', 'Global Forest Watch had already used its single date for that cell, often for damage before the clearing.'], [g[4], 3, 'Edges of shared clearings', 'PRODES polygons are drawn by analysts and pass slightly beyond the 30 m cells.'], [g[5], 3, 'No cause found', 'Includes cells with less than 30% tree cover in 2000, which this comparison leaves out of Global Forest Watch.']])}` : ''}
@@ -112,7 +110,7 @@ const DEEP = {
     <div class="scroll"><table class="stack"><thead><tr><th>Method</th><th class="n">False credits, start 2014</th><th class="n">False credits, start 2020</th></tr></thead><tbody>${Object.keys(BASE).map(k => `<tr><th scope="row">${BASE[k][0]}<br><span class="small">${BASE[k][1]}</span></th>${[a, b].map(q => `<td class="n" data-h="Start ${q.start}">${q.methods[k] ? pct(q.methods[k].false_credit_share_of_baseline, 0) : 'Not run'}</td>`).join('')}</tr>`).join('')}</tbody><caption>Share of each baseline above observed clearing, summed over blocks. The 2014 risk allocation needs clearing dates before 2008, which PRODES does not have here.</caption></table></div>
     <h3>What published studies would imply here</h3>
     <div class="scroll"><table class="stack"><thead><tr><th>Study and finding</th><th class="n">Real reductions (tCO₂e)</th><th class="n">Value</th></tr></thead><tbody>${[['A claim that stops all expected clearing', 1, ''], ['Probst and others, 2024: 25% of avoided-deforestation credits were real', .25, 'https://doi.org/10.1038/s41467-024-53645-z'], ['Swinfield and others, 2026: claims were 10.7 times the supported effect', 1 / 10.7, 'https://doi.org/10.1038/s41467-026-71552-3'], ['West and others, 2023: 7% of expected offsets', 6.4 / 90.5, 'https://doi.org/10.1126/science.ade3535']].map(([t, k, u]) => `<tr><th scope="row">${u ? `<a href="${u}" target="_blank" rel="noopener">${t}</a>` : t}</th><td class="n" data-h="Real reductions, tCO₂e">${short(hist * k)}</td><td class="n" data-h="Value">${usdS(hist * k * params.cPrice)}</td></tr>`).join('')}</tbody></table></div>
-    <p class="small">These ratios describe older projects in several countries and are not forecasts for Paragominas. The West 2023 study is disputed: <a href="https://arxiv.org/abs/2312.06793" target="_blank" rel="noopener">Mitchard and others</a> report errors in its data and matching. The estimate under Credits assumes a 47% effect, the average in <a href="https://doi.org/10.1111/cobi.13970" target="_blank" rel="noopener">Guizar-Coutiño and others, 2022</a>.</p>
+    <p class="small">These ratios describe older projects in several countries and are not forecasts for Paragominas. The West 2023 study is disputed: <a href="https://arxiv.org/abs/2312.06793" target="_blank" rel="noopener">Mitchard and others</a> report errors in its data and matching. The estimate for conservation assumes a 47% effect, the average in <a href="https://doi.org/10.1111/cobi.13970" target="_blank" rel="noopener">Guizar-Coutiño and others, 2022</a>.</p>
     <details><summary>Studies behind each test</summary><ul><li><a href="https://doi.org/10.1073/pnas.2004334117" target="_blank" rel="noopener">West, Börner, Sills and Kontoleon, 2020</a>: synthetic controls for 12 projects in the Brazilian Amazon.</li><li><a href="https://doi.org/10.1016/j.gloenvcha.2024.102863" target="_blank" rel="noopener">West, Bomfim and Haya, 2024</a>: the choice of baseline method changed the baseline of the same project.</li><li><a href="https://doi.org/10.1111/cobi.13970" target="_blank" rel="noopener">Guizar-Coutiño and others, 2022</a>: matched pixels for 40 projects in 9 countries.</li><li><a href="https://doi.org/10.1093/ajae/aay028" target="_blank" rel="noopener">Simonet and others, 2019</a>: difference in differences for a project in Pará.</li></ul><p>CarbonWorth applies the family of each method to PRODES data. It does not reproduce the original studies, their covariates or their project boundaries.</p></details>`;
   },
   money() {
@@ -143,77 +141,86 @@ const DEEP = {
     <p class="small"><a href="https://www.artredd.org/wp-content/uploads/2026/06/TREES-3.0-Final-Version-English.pdf" target="_blank" rel="noopener">TREES 3.0, Section 3.1.1</a> · <a href="https://www.artredd.org/art-accepts-trees-documents-submitted-by-para-brazil/" target="_blank" rel="noopener">Pará documents</a> · <a href="https://carbon-pulse.com/388756/" target="_blank" rel="noopener">Prosecutors’ request</a></p>`;
   }
 };
-const deep = (title, id) => `<details class="deep" data-deep="${id}"><summary>${title}</summary><div>${DEEP[id]().replace(/<h3/g, '<h4').replace(/h3>/g, 'h4>').replace(/<h2/g, '<h3').replace(/h2>/g, 'h3>')}</div></details>`;
 /* One hundred squares: the same picture explains land and credits */
+function share100(v) {
+  const sum = v.reduce((a, b) => a + b, 0) || 1, n = v.map(x => Math.floor(x / sum * 100)), rest = v.map((x, k) => [x / sum * 100 - n[k], k]).sort((a, b) => b[0] - a[0]);
+  for (let k = 0, left = 100 - n.reduce((a, b) => a + b, 0); k < left; k++) n[rest[k][1]]++;
+  return n;
+}
 function hundred(items, label) {
-  const sum = items.reduce((a, i) => a + i.v, 0) || 1, n = items.map(i => Math.floor(i.v / sum * 100));
-  const rest = items.map((i, k) => [i.v / sum * 100 - n[k], k]).sort((a, b) => b[0] - a[0]); for (let k = 0, left = 100 - n.reduce((a, b) => a + b, 0); k < left; k++) n[rest[k][1]]++;
+  const n = share100(items.map(i => i.v));
   let q = 0; const cells = items.flatMap((i, k) => Array.from({ length: n[k] }, () => `<i class="${i.c ? '' : 'empty'}" style="${i.c ? 'background:' + i.c + ';' : ''}animation-delay:${q++ * 6}ms"></i>`)).join('');
-  return `<figure class="hundred"><div class="squares" role="img" aria-label="${esc(label + ': ' + items.map((i, k) => n[k] + ' ' + i.t).join(', '))}">${cells}</div><ul>${items.map((i, k) => i.v > 0 ? `<li><i class="${i.c ? '' : 'empty'}" style="${i.c ? 'background:' + i.c : ''}"></i><b>${n[k] || '<1'}</b><span>${i.t}</span></li>` : '').join('')}</ul></figure>`;
+  return `<figure class="hundred"><div class="squares" role="img" aria-label="${esc(label + ': ' + items.map((i, k) => n[k] + ' ' + i.t.replace(/<[^>]+>/g, '')).join(', '))}">${cells}</div><ul>${items.map((i, k) => i.v > 0 ? `<li><i class="${i.c ? '' : 'empty'}" style="${i.c ? 'background:' + i.c : ''}"></i><b>${n[k] || '<1'}</b><span>${i.t}</span></li>` : '').join('')}</ul></figure>`;
 }
 const bars = (rows, f) => { const top = Math.max(...rows.map(x => x.v), 1e-9); return `<div class="bars">${rows.map(x => `<div><p><span>${x.t}</span><b>${f(x.v)}</b></p><i style="width:${Math.max(.5, x.v / top * 100)}%;background:${x.c}"></i></div>`).join('')}</div>`; };
 const GREEN = '#173C34', ORANGE = '#B4500F', SAGE = '#8FAFA5';
 
-/* One question, one picture and one short answer per screen */
-const VIEW = {
-  land() {
-    const l = stats.land_ha, c = COLORS(), t = total() || 1, old = l[1] / t;
-    return `<h2>${old >= .005 ? `${num(old * 100)} of every 100 hectares are forest at least 10 years old` : 'This area has almost no forest older than 10 years'}</h2>
-    ${hundred([{ v: l[1], c: c[1], t: 'forest 10 years or older' }, { v: l[2], c: c[2], t: 'young or damaged forest' }, { v: l[3], c: c[3], t: 'old pasture that was once forest' }, { v: t - l[1] - l[2] - l[3], t: 'farms, towns, water and other land' }], 'Each square is 1% of the area')}
-    <p class="cap">Each square is 1% of the area. MapBiomas and PRODES maps, 2025.</p>
-    <p class="say">Carbon projects here can do two things: <b>protect</b> the older forest, or let old pasture <b>grow back</b> into forest.</p>
-    ${deep('See all land types and protected areas', 'land')}`;
-  },
-  risk() {
-    const a = stats.annual, ys = Object.keys(a).filter(y => y >= 2016), yr = stats.overlap_ha.prodes / 10, day = yr / 365 / .714, ef = result.conservation.ef;
-    return `<h2>${yr > 0 ? `${ha(yr)} of forest were cleared each year, on average` : 'No forest clearing was mapped here in 2016–2025'}</h2>
-    ${yr > 0 ? `${fig(C.years(width(), Object.fromEntries(ys.map(y => [y, a[y]])), area, 'prodes_ha', ORANGE, 'Hectares of forest cleared per year'), 'PRODES, the satellite monitor of Brazil’s National Institute for Space Research, 2016–2025.')}
-    <p class="say">${day >= 1 ? `That is about <b>${num(day)} soccer fields a day</b>. ` : ''}${ef > 0 ? `Clearing one hectare here releases about <b>${num(ef)} metric tons</b> of carbon dioxide.` : ''}</p>` : ''}
-    <p class="say">The map shows where a computer model expects clearing next. Conservation credits only make sense where the forest is really at risk.</p>
-    ${deep('Why do two satellite maps disagree?', 'change')}`;
-  },
-  credits() {
-    const c = result.conservation.methods, r = result.restoration.methods, v = c[0], g = r[0], lo = Math.min(...r.map(x => x.net)), hi = Math.max(...r.map(x => x.net));
-    const card = (title, text, x, big, parts) => `<section class="choice"><h3>${title}</h3><p class="big">${big}</p><p>${text}</p>${x.gross > 0 ? (x.raw > 0 ? hundred(parts, 'Of every 100 metric tons') + '<p class="cap">Of every 100 metric tons of carbon dioxide, under Verra rules.</p>' : '<p class="cap">Under Verra rules, the discounts are larger than the benefit.</p>') : ''}</section>`;
-    const s = x => x.steps.map(q => q[1]), a = s(v), b = s(g), n = Math.round(v.net / (v.gross || 1) * 100);
-    return `<h2>${v.raw > 0 ? `Only ${n} of every 100 tons protected would become credits` : 'Protecting this forest would leave no credits to sell'}</h2>
-    <p class="say">One credit is one metric ton of carbon dioxide kept out of the air or taken out of it. Rules hold back part of the benefit, so that buyers do not pay for tons that may not be real.</p>
-    ${card('Protect the forest', `credits in ${params.cYears} years`, v, short(v.net), [{ v: v.net, c: GREEN, t: 'become credits' }, { v: a[1], c: '#D9A679', t: 'lost when clearing moves elsewhere' }, { v: a[2], c: SAGE, t: 'kept in reserve for fires and other losses' }, { v: a[0], c: '#B9C4C0', t: 'removed because carbon is hard to measure' }])}
-    ${card('Grow forest back', `credits in ${params.rYears} years, depending on the rulebook`, g, lo === hi ? short(lo) : short(lo) + ' to ' + short(hi), [{ v: g.net, c: GREEN, t: 'become credits' }, { v: b[2], c: '#D9A679', t: 'lost when cattle move and clear other forest' }, { v: b[3], c: SAGE, t: 'kept in reserve for fires and other losses' }, { v: b[0], c: '#B9C4C0', t: 'removed because growth is uncertain' }, { v: b[1], c: '#EDDE8E', t: 'would have grown back anyway' }])}
-    ${v.net > 0 && c[1].net <= 0 ? '<p class="call"><b>The rulebook matters.</b> Another conservation rulebook, Equitable Earth M002, gives zero credits here. It assumes that most of the beef and soy lost will be produced on other land.</p>' : ''}
-    <p class="small">These are estimates, not certified credits. The amount of clearing and cattle that moves elsewhere is an assumption. You can change it below.</p>
-    ${deep('See the protection methods and change the assumptions', 'protect')}${deep('See the restoration methods and change the assumptions', 'restore')}`;
-  },
-  money() {
-    const all = everyMethod(), v = all[0], best = all.filter(x => x.k === 'r' && x.money.breakEven).sort((a, b) => a.money.breakEven - b.money.breakEven)[0], good = all.some(pays), tg = whole() && targeted();
-    const pair = (title, x, k) => `<section class="choice"><h3>${title}</h3>${x && x.money.breakEven ? bars([{ t: 'A credit must sell for', v: x.money.breakEven, c: ORANGE }, { t: 'The best-rated credits sold for', v: E.ranges[k][2], c: GREEN }], price) : '<p>No credits are left to sell.</p>'}</section>`;
-    return `<h2>${!all.some(x => x.net > 0) ? 'There are no credits to sell here' : good ? 'At least one option could cover its costs' : 'Today, a credit would cost more than buyers pay'}</h2>
-    ${pair('Protect the forest', v, 'cPrice')}${pair('Grow forest back, cheapest option', best, 'rPrice')}
-    <p class="cap">US dollars per credit. Average prices in the third quarter of 2026, from Sylvera, cited by Kyroq. Land purchase, taxes and payments to communities are not in the costs.</p>
-    ${tg && tg.be && tg.be < v.money.breakEven ? `<p class="call"><b>Smaller can be better.</b> Protecting only the ${ha(tg.ha)} at highest risk would lower the price needed to <b>${price(tg.be)}</b> per credit, if clearing does not move to the rest of the forest.</p>` : ''}
-    ${deep('See costs, sales and change prices', 'money')}`;
-  },
-  trust() {
-    if (!table) return '<h2>Loading the test</h2>';
-    const a = table.placebo[0], h = a.methods.historical_mean.baseline_ha_yr;
-    return `<h2>In Paragominas, a forecast based on the past was ${num(h / a.observed_ha_yr, 1)} times too high</h2>
-    ${bars([{ t: 'Clearing the forecast expected', v: h, c: ORANGE }, { t: 'Clearing satellites saw', v: a.observed_ha_yr, c: GREEN }], ha)}
-    <p class="cap">Hectares a year in 2014–2019. The forecast is the 2008–2013 average. ${num(a.cells)} areas without a project, PRODES.</p>
-    <p class="say">Credits are paid against a forecast: how much forest would fall <b>without</b> the project. If the forecast is too high, buyers pay for forest nobody was going to clear.</p>
-    <p class="say">We tried six forecasting methods used in studies that questioned forest credits. For 2020–2025, all six were too low. No single method was right both times.</p>
-    ${deep('See the six methods and the studies', 'test')}`;
-  },
-  next() {
-    return `<h2>Pay for a field study before you pay for credits</h2>
-    <div class="known"><section><h3>Seen on maps</h3><p>Where the forest and the pasture are, and where clearing happened.</p></section><section><h3>Estimated here</h3><p>Future clearing, number of credits, costs and prices.</p></section><section><h3>Not checked</h3><p>Who owns the land, whether communities agree, wildlife, and whether the credits were already sold.</p></section></div>
-    <h3>Ask the seller for five things</h3>
-    <ol class="ask"><li>Proof of land title and carbon rights</li><li>Proof that affected communities agreed and will share the benefits</li><li>Forest measurements taken in the field</li><li>The official clearing forecast for the project</li><li>A plan for the cattle and clearing that could move elsewhere</li></ol>
-    <h3>Save your results</h3>
-    <div class="actions"><button type="button" class="primary" data-do="print">Print or save as PDF</button><button type="button" data-do="csv">Spreadsheet (CSV)</button><button type="button" data-do="json">Full data (JSON)</button></div>
-    <p class="small">The files list every source, assumption and limit. The data file leaves out your boundary.</p>
-    ${deep('See the full checklist and the Pará state program', 'decide')}`;
-  }
-};
+/* The story always describes the whole municipality with the starting assumptions */
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function tell() {
+  const m = E.compute(meta.stats, meta, E.defaults), v = m.conservation.methods[0], g = m.restoration.methods, f = story.forest_ha, l = meta.stats.land_ha, c = COLORS(), t = l.reduce((a, b) => a + b, 0), yr = meta.stats.overlap_ha.prodes / 10;
+  $('forest-text').innerHTML = `This Brazilian municipality is about as large as New Jersey. Since 1985 its forest has shrunk by <b>${num(sig(f[0] - f[40]))} hectares</b>.`;
+  $('forest-now').innerHTML = `Clearing has not stopped. Since 2016, about <b>${num(yr / 365 / .714)} soccer fields</b> of older forest have fallen every day.`;
+  $('land-squares').innerHTML = hundred([{ v: l[1], c: c[1], t: '<b>Protect:</b> forest at least 10 years old' }, { v: l[3], c: c[3], t: '<b>Grow back:</b> old pasture that was once forest' }, { v: l[2], c: c[2], t: 'young or damaged forest' }, { v: t - l[1] - l[2] - l[3], t: 'farms, towns, water and other land' }], 'Of every 100 hectares') + '<p class="cap">Of every 100 hectares in Paragominas, 2025. MapBiomas and PRODES.</p>';
+  // The walk: one hundred tons lose their discounts one group at a time
+  const s = v.steps.map(q => q[1]), n = share100([v.net, s[0], s[2], s[1]]), left = [100, 100 - n[3], 100 - n[3] - n[2], n[0], n[0]];
+  const kind = i => i < n[0] ? 0 : i < n[0] + n[1] ? 3 : i < n[0] + n[1] + n[2] ? 2 : 1;
+  $('walk-squares').innerHTML = Array.from({ length: 100 }, (_, i) => `<i data-k="${kind(i)}"></i>`).join('');
+  $('walk-steps').innerHTML = [
+    ['<p class="count">Step 3 of 5</p><h2>Follow 100 tons of protected carbon</h2>', 'A project stops some clearing. For now, 100 tons of carbon dioxide stay in the trees.'],
+    [`<h3>${n[3]} tons are lost next door</h3>`, 'When one farm stops clearing, part of the clearing moves to other land.'],
+    [`<h3>${n[2]} tons go into a reserve</h3>`, 'They cover trees that may burn or fall later.'],
+    [`<h3>${n[1]} tons are taken off for doubt</h3>`, 'Nobody can measure forest carbon exactly.'],
+    [`<h3>${n[0]} tons become credits</h3>`, `Across Paragominas, that makes about <b>${short(v.net)} credits in ${E.defaults.cYears} years</b>. Another rulebook, Equitable Earth M002, would allow none.`]].map(([h, p], i) => `<div data-step="${i}">${h}<p>${p}</p></div>`).join('');
+  const labels = ['tons protected', 'tons left', 'tons left', 'tons left', 'become credits'];
+  const at = i => { $('walk-squares').dataset.at = i; $('left').textContent = left[i]; $('left-label').textContent = labels[i]; document.querySelectorAll('[data-step]').forEach(d => d.classList.toggle('on', +d.dataset.step === i)); };
+  at(0); const eye = new IntersectionObserver(es => es.forEach(e => e.isIntersecting && at(+e.target.dataset.step)), { rootMargin: innerWidth > 900 ? '-55% 0px -40%' : '-62% 0px -34%' }); document.querySelectorAll('[data-step]').forEach(d => eye.observe(d));
+  const b = g[0].steps.map(q => q[1]);
+  $('grow').innerHTML = `<h3>Growing forest back loses even more on the way</h3>${hundred([{ v: g[0].net, c: GREEN, t: 'become credits' }, { v: b[2], c: '#D9A679', t: 'lost when cattle move and clear other forest' }, { v: b[3], c: SAGE, t: 'go into a reserve' }, { v: b[0], c: '#B9C4C0', t: 'taken off for doubt about growth' }, { v: b[1], c: '#EDDE8E', t: 'would have grown back anyway' }], 'Of every 100 tons from new forest')}<p class="cap">Of every 100 metric tons. Depending on the rulebook, Paragominas could earn ${short(Math.min(...g.map(x => x.net)))} to ${short(Math.max(...g.map(x => x.net)))} credits in ${E.defaults.rYears} years. Both pictures follow Verra rules. How much moves elsewhere is our assumption; no local survey exists.</p>`;
+  const best = [...g].filter(x => x.money.breakEven).sort((x, y) => x.money.breakEven - y.money.breakEven)[0], tg = targeted(E.defaults);
+  $('price-bars').innerHTML = pair('Protect', v, 'cPrice') + pair('Grow back, cheapest rulebook', best, 'rPrice') + '<p class="cap">US dollars per credit, third quarter of 2026. Prices from Sylvera, cited by Kyroq. Land purchase, taxes and payments to communities would raise the cost.</p>';
+  $('price-text').innerHTML = `There is one opening. Protecting only the ${num(sig(tg.ha))} hectares at highest risk would cost about <b>${price(tg.be)}</b> per credit, if the clearing does not simply move to the rest of the forest.`;
+  const x = story.forecast_ha_yr, o = story.observed_ha_yr, block = k => `<div class="squares">${'<i></i>'.repeat(Math.round(k / 100))}</div>`;
+  $('forecast-title').textContent = `The forecast can be wrong. Here it was ${num(x / o, 1)} times too high`;
+  $('forecast-text').textContent = `We tested this on ${num(story.areas)} areas with no project. Five more methods from published studies were tried too. None was right in both periods.`;
+  $('forecast-squares').innerHTML = `<div class="versus"><div class="exp"><h3>Forecast</h3><p class="big">${num(sig(x))}</p>${block(x)}</div><div class="obs"><h3>What happened</h3><p class="big">${num(sig(o))}</p>${block(o)}</div></div><p class="cap">Hectares cleared a year, 2014–2019. Each square is 100 hectares. The forecast is the 2008–2013 average. PRODES.</p>`;
+}
+const pair = (title, x, k) => `<div class="pair"><h3>${title}</h3>${x && x.money.breakEven ? bars([{ t: 'Cost of one credit', v: x.money.breakEven, c: ORANGE }, { t: 'Price of the best-rated credits', v: E.ranges[k][2], c: GREEN }], price) : '<p>No credits are left to sell.</p>'}</div>`;
+
+/* Forty-one years of forest, one bit per 300 m block; each year stores only what changed */
+async function timeline() {
+  const r = await fetch('data/forest_years.bin.gz'); if (!r.ok) return; const W = story.width, H = story.height, B = Math.ceil(W * H / 8);
+  const raw = new Uint8Array(await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()), bit = (a, o, i) => a[o + (i >> 3)] >> (7 - (i & 7)) & 1;
+  const years = []; let last = new Uint8Array(B); for (let y = 0; y < 41; y++) { const now = raw.slice(B * (y + 1), B * (y + 2)); for (let i = 0; i < B; i++) now[i] ^= last[i]; years.push(now); last = now; }
+  const cv = $('years'), cx = cv.getContext('2d'); cv.width = W; cv.height = H; const im = cx.createImageData(W, H), px = new Uint32Array(im.data.buffer);
+  const rgb = (a, b, c) => (255 << 24 | c << 16 | b << 8 | a) >>> 0, F = rgb(31, 141, 73), G = rgb(237, 222, 142), O = rgb(59, 90, 83);
+  const paint = y => { const k = y - 1985; for (let i = 0; i < W * H; i++) px[i] = !bit(raw, 0, i) ? 0 : bit(years[k], 0, i) ? F : bit(years[0], 0, i) ? G : O; cx.putImageData(im, 0, 0); $('year').textContent = y; $('year-ha').textContent = num(sig(story.forest_ha[k])) + ' hectares of forest'; $('slider').value = y; $('slider').setAttribute('aria-valuetext', `${y}, ${$('year-ha').textContent}`); };
+  let timer = null; const stop = () => { clearInterval(timer); timer = null; $('play').textContent = +$('slider').value === 2025 ? 'Play again' : 'Play'; };
+  const play = () => { if (timer) return stop(); let y = +$('slider').value; if (y === 2025) paint(y = 1985); $('play').textContent = 'Pause'; timer = setInterval(() => { paint(++y); if (y >= 2025) stop(); }, 170); };
+  $('play').onclick = play; $('slider').oninput = e => { if (timer) stop(); paint(+e.target.value); if (!timer) stop(); }; paint(reduced ? 2025 : 1985); stop(); cv.dataset.ready = '1';
+  if (!reduced) { const eye = new IntersectionObserver(es => { if (es[0].isIntersecting) { eye.disconnect(); play(); } }, { threshold: .6 }); eye.observe(cv); }
+}
+
+/* The result for the selected area */
+function answer() {
+  if (whole()) return `<h3>What you will get</h3><ul class="get"><li>How much of the area is older forest or old pasture</li><li>How many credits it could produce</li><li>What one credit would cost, next to what buyers pay</li></ul><p class="small">The map now shows all of Paragominas. Outside the municipality there are no data yet. OpenStreetMap supplies the background and sees only the region in view.</p>`;
+  const l = stats.land_ha, c = COLORS(), t = total() || 1, v = result.conservation.methods[0], r = result.restoration.methods, lo = Math.min(...r.map(x => x.net)), hi = Math.max(...r.map(x => x.net)), best = r.filter(x => x.money.breakEven).sort((a, b) => a.money.breakEven - b.money.breakEven)[0], w = verdict();
+  return `<p class="where">${esc(name)}, ${ha(t)}</p><h3 class="verdict">${w[0]}</h3><p>${w[1]}</p>
+  <div class="mini">${[[l[1], c[1], 'forest at least 10 years old'], [l[3], c[3], 'old pasture that was once forest']].map(([x, k, q]) => `<p><i style="background:${k}"></i><b>${pct(x / t, 0)}</b> ${q}</p>`).join('')}</div>
+  <dl class="get2"><div><dt>Protect</dt><dd>${short(v.net)} <span>credits in ${params.cYears} years</span></dd></div><div><dt>Grow back</dt><dd>${lo === hi ? short(lo) : short(lo) + ' to ' + short(hi)} <span>credits in ${params.rYears} years</span></dd></div></dl>
+  ${v.money.breakEven || best ? pair('Protect', v, 'cPrice') + pair('Grow back, cheapest rulebook', best, 'rPrice') : ''}
+  <p class="small">Estimates from maps, not certified credits. Volumes under different rulebooks cannot be added. <a href="#evidence">See the details and change the assumptions</a>.</p>`;
+}
+const SECTIONS = [['land', 'Land types and protected areas'], ['change', 'Why two satellite maps disagree'], ['protect', 'Protecting forest: methods and assumptions'], ['restore', 'Growing forest back: methods and assumptions'], ['money', 'Costs, sales and prices'], ['test', 'Testing the forecasts behind forest credits'], ['decide', 'Full checklist and the Pará state program']];
+function fill(d) {
+  const box = d.lastElementChild, open = [...box.querySelectorAll('details')].map(x => x.open);
+  box.innerHTML = DEEP[d.dataset.deep]().replace(/<h3/g, '<h4').replace(/h3>/g, 'h4>').replace(/<h2/g, '<h3').replace(/h2>/g, 'h3>');
+  box.querySelectorAll('details').forEach((x, i) => { if (open[i]) x.open = true; });
+}
+function draw() {
+  $('result').innerHTML = answer(); $('evidence-note').textContent = `Every number for ${whole() ? 'all of Paragominas' : 'your selected area'}, with the rules, sources and doubts behind it.`;
+  document.querySelectorAll('#deep > details[open]').forEach(fill);
+}
 function spread(r) { const d = r.to > 1000 ? 0 : 1; return num(r.from, d) + ' to ' + num(r.to, d) + (r.text.startsWith('Forest regrowth') ? ' t of carbon a year' : r.text.startsWith('Forest carbon') ? ' t of carbon' : r.text.startsWith('Municipal') ? ' hectares a year' : '%'); }
 function cards(kind) {
   return result[kind].methods.map(x => { const m = METHODS[x.id], z = x.range;
@@ -223,28 +230,16 @@ const HELP = { source: 'Sets the municipal clearing rate', cYears: 'years; a VMD
 function inputs(keys) {
   return `<details class="adjust"><summary>Change the assumptions</summary><div><div class="inputs">${keys.map(k => `<label>${k === 'source' ? 'Clearing record' : E.labels[k]}${k === 'source' ? `<select data-p="source"><option value="prodes" ${params.source === 'prodes' ? 'selected' : ''}>PRODES</option><option value="gfw" ${params.source === 'gfw' ? 'selected' : ''}>Global Forest Watch</option></select>` : `<input data-p="${k}" type="number" inputmode="decimal" step="any" min="${E.limits[k][0]}" max="${E.limits[k][1]}" value="${params[k]}">`}<small>${HELP[k]}</small></label>`).join('')}</div><p class="error-text" role="alert"></p><p style="margin-top:14px"><button type="button" data-do="defaults">Restore starting values</button></p></div></details>`;
 }
-function targeted() {
+function targeted(p = params) {
   const s = meta.risk_pixel_share, n = meta.risk_bins_pixels; if (!n) return null;
   let share = 0, px = 0; for (let i = 18; i <= 21; i++) { share += s[i] * n[i - 1]; px += n[i - 1]; }
-  const st = { ...meta.stats, forest_open_ha: px * .09, risk_share_open: share }, r = E.compute(st, meta, params).conservation.methods[0];
+  const st = { ...meta.stats, forest_open_ha: px * .09, risk_share_open: share }, r = E.compute(st, meta, p).conservation.methods[0];
   return { ha: px * .09, share, be: r.money.breakEven };
 }
-function compute() { result = E.compute(stats, meta, params); headline(); }
-let drawn = '';
-function draw(focus) {
-  const all = () => [...$('panel').querySelectorAll('details')], open = drawn === step ? all().map(d => d.open) : [];
-  $('panel').innerHTML = VIEW[step](); drawn = step; all().forEach((d, i) => { if (open[i]) d.open = true; }); $('panel').setAttribute('aria-labelledby', 'tab-' + step);
-  document.querySelectorAll('.steps button').forEach(b => { const on = b.id === 'tab-' + step; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; if (on) b.parentNode.scrollLeft = Math.max(0, b.offsetLeft - 60); });
-  const i = STEPS.findIndex(s => s[0] === step); $('prev').disabled = i === 0; $('next').hidden = i === STEPS.length - 1; if (i < STEPS.length - 1) $('next').textContent = 'Next: ' + STEPS[i + 1][1];
-  if (focus) { const y = $('story').getBoundingClientRect().top + scrollY; if (scrollY > y || innerWidth <= 960) scrollTo({ top: y }); }
-}
-async function go(s, focus = true) {
-  step = s; show({ land: 'simple', risk: 'risk', credits: 'simple', money: 'risk', trust: 'prodes', next: 'screens' }[s]); draw(focus);
-  if (s === 'trust' && !table) { try { await loadTable(); if (step === 'trust') draw(false); } catch (e) { say(e.message, true); } }
-}
+function compute() { result = E.compute(stats, meta, params); }
 async function loadTable() { if (!table) { const r = await fetch('data/counterfactuals.json'); if (!r.ok) throw Error('The stress test did not load. Check the connection and try again.'); table = await r.json(); } if (!whole()) cf = E.counterfactuals(stats, table); }
 function show(n) {
-  layer = n; const l = LAYERS[n], c = meta.colors[n], u = 'data/map_' + n + '.png';
+  layer = n; document.querySelectorAll('.chips [data-layer]').forEach(b => b.setAttribute('aria-pressed', b.dataset.layer === n)); const l = LAYERS[n], c = meta.colors[n], u = 'data/map_' + n + '.png';
   if (image) map.removeLayer(image);
   image = L.imageOverlay(u, meta.image_bounds, { opacity: .82, className: 'data', alt: l.t }).addTo(map); outline.bringToFront(); if (picked) picked.bringToFront();
   $('legend').innerHTML = `<b>${l.t}</b>` + l.k.map(([i, t]) => `<span><i style="background:${c[i]}"></i>${t}</span>`).join('') + (l.x ? `<span>${l.x}</span>` : '');
@@ -303,15 +298,15 @@ async function finish(s) {
   const px = s.pixels; if (!px) { say('The area is smaller than one 30 m map cell, so there is nothing to count. This does not mean it has no potential.', true); busy(false); return; }
   stats = s; geometry = upload.geometry; cf = null; if (picked) map.removeLayer(picked);
   picked = L.geoJSON(geometry, { style: { color: '#111', weight: 3, fillOpacity: 0 } }).addTo(map); map.fitBounds(picked.getBounds(), { padding: [24, 24] });
-  $('area-name').textContent = name; $('area-note').textContent = `${ha(px * .09)} inside Paragominas` + (upload.inside_ha / upload.sent_ha < .999 ? `, ${pct(upload.inside_ha / upload.sent_ha, 0)} of the boundary you sent` : ''); $('reset').hidden = false;
-  const notes = []; if (upload.duplicates) notes.push(`${upload.duplicates} duplicate ${upload.duplicates === 1 ? 'polygon was' : 'polygons were'} ignored.`); if (px * .09 < 100) notes.push('Areas under 100 hectares carry large relative error at 30 m.'); say(notes.length ? notes.join(' ') : '');
-  compute(); try { await loadTable(); } catch { /* the stress test step reports its own error */ } draw(false); busy(false);
+  $('reset').hidden = false;
+  const notes = []; if (upload.inside_ha / upload.sent_ha < .999) notes.push(`Only the ${pct(upload.inside_ha / upload.sent_ha, 0)} of your boundary inside Paragominas was counted.`); if (upload.duplicates) notes.push(`${upload.duplicates} duplicate ${upload.duplicates === 1 ? 'polygon was' : 'polygons were'} ignored.`); if (px * .09 < 100) notes.push('Areas under 100 hectares carry large relative error at 30 m.'); say(notes.length ? notes.join(' ') : '');
+  compute(); if (table) await loadTable(); draw(); busy(false); $('result').focus({ preventScroll: innerWidth > 960 });
 }
-function reset() { request++; geometry = upload = cf = null; stats = meta.stats; name = 'Paragominas'; $('area-name').textContent = name; $('area-note').textContent = 'Whole municipality, ' + ha(total()); $('reset').hidden = true; $('file').value = ''; if (picked) { map.removeLayer(picked); picked = null; } map.fitBounds(outline.getBounds(), { padding: [10, 10] }); say(''); compute(); draw(false); busy(false); }
+function reset() { request++; geometry = upload = cf = null; stats = meta.stats; name = 'Paragominas'; $('reset').hidden = true; $('file').value = ''; if (picked) { map.removeLayer(picked); picked = null; } map.fitBounds(outline.getBounds(), { padding: [10, 10] }); say(''); compute(); draw(); busy(false); }
 
 /* Exports */
 const LIMITS = ['Screening with public maps. No credit is certified and no eligibility is confirmed.', 'The clearing rate is an independent model allocation, not the official VMD0055 allocation.', 'Methods are alternatives for the same land and must not be added.', 'Leakage values without a cited source are assumptions.', 'Land title, carbon rights, consent, biodiversity and overlap with registered projects are not checked.', 'Prices and costs are scenarios. Several cost items are missing.', 'No independent human review has taken place.'];
-const SOURCES = [['Municipal boundary', 'IBGE, 2024', 'https://www.ibge.gov.br/geociencias/organizacao-do-territorio/malhas-territoriais/15774-malhas.html'], ['Land cover, 1985–2025', 'MapBiomas Collection 11', 'https://brasil.mapbiomas.org/'], ['Clearing, 2008–2025', 'INPE PRODES Amazon, version of November 19, 2026', 'https://terrabrasilis.dpi.inpe.br/'], ['Tree cover loss, 2001–2025', 'Hansen/UMD/Google/USGS/NASA v1.13, tree cover of at least 30% in 2000; the data family shown by Global Forest Watch', 'https://doi.org/10.1126/science.1244693'], ['Forest biomass, 2020', 'ESA Climate Change Initiative Biomass v6.0, 100 m', 'https://climate.esa.int/en/projects/biomass/'], ['Field carbon stocks', 'Berenguer and others, 2014, plots in Paragominas', 'https://doi.org/10.1111/gcb.12627'], ['Regrowth rate', 'Heinrich and others, 2021', 'https://doi.org/10.1038/s41467-021-22050-1'], ['Root ratio and carbon fraction', 'IPCC 2019 Refinement, Volume 4, Chapter 4', 'https://www.ipcc-nggip.iges.or.jp/public/2019rf/vol4.html'], ['Conservation units, Indigenous land, settlements, quilombola land', 'CNUC/MMA, FUNAI and INCRA, 2026 files', 'https://dados.gov.br/'], ['Undesignated public forest', 'Observatório das Florestas Públicas, 2025 categories', 'https://opgt.com.br'], ['Embargoes and clearing permits', 'IBAMA, 2026 files', 'https://dadosabertos.ibama.gov.br/'], ['Credit prices, third quarter of 2026', 'Sylvera data cited by Kyroq', 'https://www.kyroq.com/insights/carbon-credit-prices-2026/'], ['Restoration cost', 'BNDES and IDB study, December 2026, cited by ESG News', 'https://esgnews.com/bndes-idb-amazon-restoration-study/'], ['Protection cost, US$4.50 per hectare a year', 'Börner and Wunder, 2008, cited by Rendón Thompson and others, 2013', 'https://eprints.whiterose.ac.uk/id/eprint/76650/'], ['Validation and verification cost', 'UNEP and Tanzania, 2012', 'https://www.uncclearn.org/wp-content/uploads/library/unep282.pdf'], ['Verra fees', 'Fee Schedule v1.2, September 15, 2026', 'https://verra.org/wp-content/uploads/2026/09/Verra-Program-Fee-Schedule-v1.2.pdf']];
+const SOURCES = [['Municipal boundary', 'IBGE, 2024', 'https://www.ibge.gov.br/geociencias/organizacao-do-territorio/malhas-territoriais/15774-malhas.html'], ['Land cover, 1985–2025', 'MapBiomas Collection 11', 'https://brasil.mapbiomas.org/'], ['Clearing, 2008–2025', 'INPE PRODES Amazon, version of November 19, 2026', 'https://terrabrasilis.dpi.inpe.br/'], ['Tree cover loss, 2001–2025', 'Hansen/UMD/Google/USGS/NASA v1.13, tree cover of at least 30% in 2000; the data family shown by Global Forest Watch', 'https://doi.org/10.1126/science.1244693'], ['Opening satellite image, July 3, 2026', 'Copernicus Sentinel-2, brightened for screens', 'https://registry.opendata.aws/sentinel-2-l2a-cogs/'], ['Forest biomass, 2020', 'ESA Climate Change Initiative Biomass v6.0, 100 m', 'https://climate.esa.int/en/projects/biomass/'], ['Field carbon stocks', 'Berenguer and others, 2014, plots in Paragominas', 'https://doi.org/10.1111/gcb.12627'], ['Regrowth rate', 'Heinrich and others, 2021', 'https://doi.org/10.1038/s41467-021-22050-1'], ['Root ratio and carbon fraction', 'IPCC 2019 Refinement, Volume 4, Chapter 4', 'https://www.ipcc-nggip.iges.or.jp/public/2019rf/vol4.html'], ['Conservation units, Indigenous land, settlements, quilombola land', 'CNUC/MMA, FUNAI and INCRA, 2026 files', 'https://dados.gov.br/'], ['Undesignated public forest', 'Observatório das Florestas Públicas, 2025 categories', 'https://opgt.com.br'], ['Embargoes and clearing permits', 'IBAMA, 2026 files', 'https://dadosabertos.ibama.gov.br/'], ['Credit prices, third quarter of 2026', 'Sylvera data cited by Kyroq', 'https://www.kyroq.com/insights/carbon-credit-prices-2026/'], ['Restoration cost', 'BNDES and IDB study, December 2026, cited by ESG News', 'https://esgnews.com/bndes-idb-amazon-restoration-study/'], ['Protection cost, US$4.50 per hectare a year', 'Börner and Wunder, 2008, cited by Rendón Thompson and others, 2013', 'https://eprints.whiterose.ac.uk/id/eprint/76650/'], ['Validation and verification cost', 'UNEP and Tanzania, 2012', 'https://www.uncclearn.org/wp-content/uploads/library/unep282.pdf'], ['Verra fees', 'Fee Schedule v1.2, September 15, 2026', 'https://verra.org/wp-content/uploads/2026/09/Verra-Program-Fee-Schedule-v1.2.pdf']];
 function save(n, t, type) { const u = URL.createObjectURL(new Blob([t], { type })), a = document.createElement('a'); a.href = u; a.download = n; a.click(); setTimeout(() => URL.revokeObjectURL(u), 1000); }
 const allMethods = () => [...result.conservation.methods, ...result.restoration.methods];
 function report() {
@@ -331,7 +326,7 @@ function csv() {
 }
 function printReport() {
   let p = $('report'); if (!p) { p = document.createElement('article'); p.id = 'report'; document.body.prepend(p); }
-  p.innerHTML = `<h1>CarbonWorth AI: ${esc(name)}</h1><p>${new Date().toLocaleDateString('en-US', { dateStyle: 'long' })}. Exploratory screening, not a certified result.</p><p>${esc($('answer').textContent)}</p><h2>Results by method</h2><table><thead><tr><th>Method</th><th>Status</th><th class="n">Physical effect (tCO₂e)</th><th class="n">Potentially creditable</th><th class="n">Simulated range</th><th class="n">Sales</th><th class="n">Costs</th><th class="n">Break-even</th></tr></thead><tbody>${allMethods().map(x => `<tr><td>${METHODS[x.id].name}</td><td>${x.maturity}</td><td class="n">${short(x.gross)}</td><td class="n">${short(x.net)}</td><td class="n">${short(x.range.p5)} to ${short(x.range.p95)}</td><td class="n">${usdS(x.money.sales)}</td><td class="n">${usdS(x.money.cost)}</td><td class="n">${x.money.breakEven === null ? 'None' : price(x.money.breakEven)}</td></tr>`).join('')}</tbody></table><h2>Assumptions</h2><table><tbody>${Object.keys(params).map(k => `<tr><td>${k === 'source' ? 'Clearing record' : E.labels[k]}</td><td>${params[k] === 'prodes' ? 'PRODES' : params[k] === 'gfw' ? 'Global Forest Watch' : params[k]}</td><td>${HELP[k]}</td></tr>`).join('')}</tbody></table><h2>Limits</h2><ul>${LIMITS.map(t => `<li>${t}</li>`).join('')}</ul><h2>Sources</h2><ul>${SOURCES.map(s => `<li>${s[0]}: ${s[1]}. ${s[2]}</li>`).join('')}</ul>`;
+  p.innerHTML = `<h1>CarbonWorth AI: ${esc(name)}</h1><p>${new Date().toLocaleDateString('en-US', { dateStyle: 'long' })}. Exploratory screening, not a certified result.</p><p>${verdict().join('. ')}</p><h2>Results by method</h2><table><thead><tr><th>Method</th><th>Status</th><th class="n">Physical effect (tCO₂e)</th><th class="n">Potentially creditable</th><th class="n">Simulated range</th><th class="n">Sales</th><th class="n">Costs</th><th class="n">Break-even</th></tr></thead><tbody>${allMethods().map(x => `<tr><td>${METHODS[x.id].name}</td><td>${x.maturity}</td><td class="n">${short(x.gross)}</td><td class="n">${short(x.net)}</td><td class="n">${short(x.range.p5)} to ${short(x.range.p95)}</td><td class="n">${usdS(x.money.sales)}</td><td class="n">${usdS(x.money.cost)}</td><td class="n">${x.money.breakEven === null ? 'None' : price(x.money.breakEven)}</td></tr>`).join('')}</tbody></table><h2>Assumptions</h2><table><tbody>${Object.keys(params).map(k => `<tr><td>${k === 'source' ? 'Clearing record' : E.labels[k]}</td><td>${params[k] === 'prodes' ? 'PRODES' : params[k] === 'gfw' ? 'Global Forest Watch' : params[k]}</td><td>${HELP[k]}</td></tr>`).join('')}</tbody></table><h2>Limits</h2><ul>${LIMITS.map(t => `<li>${t}</li>`).join('')}</ul><h2>Sources</h2><ul>${SOURCES.map(s => `<li>${s[0]}: ${s[1]}. ${s[2]}</li>`).join('')}</ul>`;
   print();
 }
 function methodsText() {
@@ -349,25 +344,23 @@ function methodsText() {
 async function init() {
   if (!window.Worker || !window.DecompressionStream) throw Error('This browser is too old for the analysis. Use a current version of Chrome, Edge, Firefox or Safari.');
   const r = await fetch('data/pilot.json'); if (!r.ok) throw Error('The municipal results did not load.'); meta = await r.json(); stats = meta.stats;
+  const q = await fetch('data/story.json'); if (!q.ok) throw Error('The municipal results did not load.'); story = await q.json(); compute(); tell(); timeline();
   map = L.map('map', { scrollWheelZoom: false, zoomSnap: .25 }); L.control.scale().addTo(map);
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(map);
   outline = L.geoJSON(meta.boundary, { style: { color: '#252A2D', weight: 1.5, fillOpacity: 0 } }).addTo(map); map.fitBounds(outline.getBounds(), { padding: [10, 10] });
-  document.querySelector('.steps').innerHTML = STEPS.map(([i, t]) => `<button role="tab" type="button" id="tab-${i}" aria-controls="panel">${t}</button>`).join('');
-  $('area-note').textContent = 'Whole municipality, ' + ha(total()); compute(); show('simple'); draw(false);
+  $('deep').innerHTML = SECTIONS.map(([i, t]) => `<details class="deep" data-deep="${i}"><summary>${t}</summary><div></div></details>`).join(''); draw(); show('simple');
   worker = new Worker('worker.js'); worker.onmessage = ({ data }) => { if (data.type === 'progress') say(data.text); if (data.type === 'analysis' && data.request === request) finish(data.stats); if (data.type === 'error' && data.request === request) { say(data.message, true); busy(false); } };
   worker.onerror = () => { say('The local analysis stopped. Reload the page and try again.', true); busy(false); }; worker.postMessage({ type: 'init', meta });
-  document.querySelector('.steps').addEventListener('click', e => { const b = e.target.closest('button'); if (b) go(b.id.slice(4)); });
-  document.querySelector('.steps').addEventListener('keydown', e => { const i = STEPS.findIndex(s => s[0] === step), k = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: STEPS.length - 1 }[e.key]; if (k === undefined) return; e.preventDefault(); go(STEPS[(k + STEPS.length) % STEPS.length][0], false); $('tab-' + step).focus(); });
-  const move = d => { go(STEPS[STEPS.findIndex(s => s[0] === step) + d][0]); $('panel').focus({ preventScroll: true }); }; $('prev').onclick = () => move(-1); $('next').onclick = () => move(1);
-  $('panel').addEventListener('click', e => { const l = e.target.closest('[data-layer]'), d = e.target.closest('[data-do]'); if (l) { show(l.dataset.layer); document.querySelectorAll('[data-layer]').forEach(b => b.setAttribute('aria-pressed', b === l)); }
-    if (d) ({ print: async () => { printReport(); }, json: async () => { await loadTable(); save('carbonworth_analysis.json', JSON.stringify(report(), null, 2), 'application/json'); }, csv: async () => save('carbonworth_tables.csv', '\uFEFF' + csv(), 'text/csv;charset=utf-8'), defaults: async () => { params = { ...E.defaults }; compute(); draw(false); } })[d.dataset.do]().catch(x => say(x.message, true)); });
-  $('panel').addEventListener('change', e => { const k = e.target.dataset.p; if (!k) return; const old = params[k], forms = () => [...$('panel').querySelectorAll('.adjust')], at = forms().indexOf(e.target.closest('.adjust')), box = forms()[at].querySelector('.error-text'); try { const v = k === 'source' ? e.target.value : e.target.value === '' ? '' : Number(e.target.value); E.validate({ ...params, [k]: v }); params = { ...params, [k]: v }; compute(); draw(false); const a = forms()[at]; const f = a.querySelector(`[data-p="${k}"]`); f.focus({ preventScroll: true }); } catch (x) { box.textContent = x.message; e.target.setAttribute('aria-invalid', 'true'); params[k] = old; } });
-  $('panel').addEventListener('toggle', e => { const n = { change: 'overlap', land: 'land', decide: 'screens' }[e.target.dataset.deep]; if (n && e.target.open && layer !== n) { show(n); document.querySelectorAll('[data-layer]').forEach(b => b.setAttribute('aria-pressed', b.dataset.layer === n)); } }, true);
+  $('deep').addEventListener('toggle', async e => { const d = e.target; if (!d.dataset.deep || !d.open) return; if (d.dataset.deep === 'test') { fill(d); try { await loadTable(); } catch (x) { d.lastElementChild.innerHTML = `<p class="error-text">${x.message}</p>`; return; } } fill(d); }, true);
+  const bar = () => { const h = document.documentElement; $('progress').style.transform = `scaleX(${Math.min(1, scrollY / Math.max(1, $('check').offsetTop - innerHeight * .5))})`; }; addEventListener('scroll', bar, { passive: true }); bar();
+  document.addEventListener('click', e => { const l = e.target.closest('[data-layer]'), d = e.target.closest('[data-do]'); if (l) { show(l.dataset.layer); if (l.closest('#deep')) $('check').querySelector('.tool').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' }); }
+    if (d) ({ print: async () => { printReport(); }, json: async () => { await loadTable(); save('carbonworth_analysis.json', JSON.stringify(report(), null, 2), 'application/json'); }, csv: async () => save('carbonworth_tables.csv', '\uFEFF' + csv(), 'text/csv;charset=utf-8'), defaults: async () => { params = { ...E.defaults }; compute(); draw(); } })[d.dataset.do]().catch(x => say(x.message, true)); });
+  $('deep').addEventListener('change', e => { const k = e.target.dataset.p; if (!k) return; const old = params[k], forms = () => [...$('deep').querySelectorAll('.adjust')], at = forms().indexOf(e.target.closest('.adjust')), box = forms()[at].querySelector('.error-text'); try { const v = k === 'source' ? e.target.value : e.target.value === '' ? '' : Number(e.target.value); E.validate({ ...params, [k]: v }); params = { ...params, [k]: v }; compute(); draw(); const a = forms()[at]; const f = a.querySelector(`[data-p="${k}"]`); f.focus({ preventScroll: true }); } catch (x) { box.textContent = x.message; e.target.setAttribute('aria-invalid', 'true'); params[k] = old; } });
   $('file').addEventListener('change', e => { const f = e.target.files[0]; handle(f); e.target.value = ''; }); const drop = $('drop');
   for (const t of ['dragover', 'drop']) addEventListener(t, e => e.preventDefault()); $('map').addEventListener('dragover', () => drop.classList.add('over')); for (const z of [drop, $('map')]) { z.addEventListener('dragover', () => drop.classList.add('over')); z.addEventListener('dragleave', () => drop.classList.remove('over')); z.addEventListener('drop', e => { drop.classList.remove('over'); handle(e.dataTransfer.files[0]); }); }
   $('sample').onclick = () => run(async () => analyze({ feature: turf.bboxPolygon([-47.86, -3.3, -47.74, -3.2]), found: 1, dropped: 0 }, 'Sample area')); $('reset').onclick = reset;
   $('about').onclick = () => { $('methods-body').innerHTML = methodsText(); $('methods').showModal(); };
-  let last = width(), timer; addEventListener('resize', () => { clearTimeout(timer); timer = setTimeout(() => { if (Math.abs(width() - last) > 12) { last = width(); draw(false); } }, 150); });
+  let last = width(), timer; addEventListener('resize', () => { clearTimeout(timer); timer = setTimeout(() => { if (Math.abs(width() - last) > 12) { last = width(); draw(); } }, 150); });
   document.documentElement.dataset.ready = '1';
 }
-init().catch(e => { say(e.message, true); $('answer').textContent = 'The results are not available right now.'; });
+init().catch(e => { say(e.message, true); document.body.classList.add('failed'); });

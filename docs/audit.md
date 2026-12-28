@@ -27,7 +27,7 @@ Date: December 28, 2026. This is a self-assessment by the development workflow. 
 | Baseline criticism | Not tested | Six methods tested on 627 areas without projects |
 | Dollars | None | Sales, costs, net present value and break-even price |
 | Uncertainty | None | 2,000 cases per method |
-| Reading path | Technical controls first | Six questions, each with one picture; technical detail closed until opened |
+| Reading path | Technical controls first | One scrolling story in five steps, then the area check, then a section for specialists |
 | PRODES release | October 16, 2026 | November 19, 2026 |
 
 ## Disagreements and the evidence that settled them
@@ -43,7 +43,7 @@ The work was checked from nine simulated points of view: visual storytelling, te
 | Raise forest carbon to the level of undisturbed plots | The map value stays, with a note | The map average lies between logged plots (133.9) and logged and burned plots (88.7 metric tons of carbon per hectare) |
 | Use faster local regrowth from satellite | The published 1.3 stays | The local record mixes old remnants with young forest |
 | Call the volumes credits for sale | "Potentially creditable" | No validation, title or consent exists |
-| Show every number at once | One question per screen, with detail on request | The owner found the first English version too complex |
+| Show every number at once | One story, one idea at a time | The owner found two earlier versions too complex; tabs and a map beside every step split attention |
 | Trust one critique of REDD+ | Several methods and the published reply are shown | Baseline errors change sign between 2014 and 2020 |
 
 ## Tests run on December 28, 2026
@@ -52,7 +52,7 @@ The work was checked from nine simulated points of view: visual storytelling, te
 |---|---|
 | Accounting rules, `tests/test_engine.js` | 17 of 17 passed |
 | Data, `tests/test_data.py` | 16 of 16 passed |
-| Browser, `tests/test_browser.py` | 43 of 43 passed |
+| Browser, `tests/test_browser.py` | 47 of 47 passed |
 | Grid area against the official area | 1,934,255.3 and 1,934,256.5 hectares |
 | PRODES cells against exact polygons, by year | Largest gap 0.338% |
 | 15 clipped areas against an independent program (Rasterio) | No gap |
@@ -68,7 +68,8 @@ Not tested: screen readers, Safari, a physical phone, field accuracy of the maps
 **Implemented and tested**
 - Municipal and uploaded-area analysis in the browser
 - Land classes, legal screens, and PRODES and Global Forest Watch agreement with causes
-- Six plain-language screens, with the technical detail below each one
+- Five-step story with a satellite image and an animated forest map, 1985–2025
+- Section for specialists with every rule, source and assumption
 - Exports in JSON, CSV and print
 
 **Preliminary methodological calculation**

@@ -6,16 +6,15 @@ CarbonWorth AI helps a carbon buyer decide whether public evidence justifies a p
 
 ## What it shows
 
-Each step shows one question, one picture and a short answer. The technical detail opens below it.
+The page tells one story in five steps, ends with what to ask the seller, and then lets the reader check an area. The rules, sources and doubts are in the section for specialists.
 
 | Step | Question | Answer for the municipality |
 |---|---|---|
-| Land | What is there? | 50 of every 100 hectares are forest at least 10 years old |
-| Risk | Is the forest being cleared? | 2,930 hectares a year in 2016–2025 (PRODES). The detail explains why PRODES and Global Forest Watch agree on only 9% of the mapped loss |
-| Credits | How many credits could it produce? | Protection: 939,000 in 6 years under VM0048, zero under M002. Restoration: 2.35 to 4.27 million in 20 years |
-| Money | Would the price cover the cost? | No. The five methods need at least US$26.03 per credit |
-| Trust | Can the forecast be wrong? | Yes. A past average was 2.6 times too high in 2014–2019 |
-| Next step | What should a buyer ask for? | Five documents, before any payment for credits |
+| 1 | What happened to the forest? | It shrank by 307,918 hectares, one-fifth, from 1985 to 2025 |
+| 2 | How can land earn credits? | 50 of every 100 hectares could be protected and 16 could grow back |
+| 3 | How much becomes credits? | 33 of every 100 tons protected under VM0048, and none under M002 |
+| 4 | Does the price cover the cost? | No. A protection credit costs US$26.03, and the best-rated ones sold for US$7.75 |
+| 5 | Can the forecast be wrong? | Yes. A past average was 2.6 times too high in 2014–2019 |
 
 tCO₂e means metric tons of carbon dioxide equivalent. All credit volumes are screening scenarios. None is certified, and methods for the same land must not be added.
 
@@ -51,6 +50,7 @@ for s in landcover loss prodes tenure biomass; do python codes/build_layers.py $
 python codes/risk_model.py        # clearing risk model and its time-based test
 python codes/counterfactuals.py   # placebo test of REDD+ baselines
 python codes/build_data.py        # grids, maps and municipal statistics
+python codes/build_story.py       # opening satellite image and 41 years of forest
 python codes/build_logo.py
 python codes/build_site.py        # assembles outputs/site/dist
 python codes/prepare_github.py    # copies the site to outputs/github_site

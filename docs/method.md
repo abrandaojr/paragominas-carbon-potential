@@ -6,6 +6,10 @@ CarbonWorth AI supports one decision: whether to pay for a project study. It doe
 
 Every area is a count of 30 m cells in the equal-area grid BR_BDC_2, at 0.09 hectare per cell. A cell counts when its center is inside the boundary. Uploaded polygons are joined, so overlaps count once and holes are left out. Land outside Paragominas is not analyzed. A result with no cell is reported as "nothing to count", never as zero potential.
 
+## Forest from 1985 to 2025
+
+The opening map counts MapBiomas class 3 (forest formation) in each year. The area fell from 1,526,504 to 1,218,586 hectares, a net change of 307,918 hectares or 20.2%. Regrowth offsets part of the loss. The animation shows 300 m blocks where forest covers at least half of the block; the hectares come from the 30 m grid. The comparison with New Jersey uses its land area, about 19,050 square kilometers, against 19,343 for the municipality. A soccer field is 0.714 hectare.
+
 ## Land classes, 2025
 
 MapBiomas Collection 11 has one map per year from 1985 to 2025.
