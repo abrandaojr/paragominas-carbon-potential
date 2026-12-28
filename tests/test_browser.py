@@ -75,7 +75,7 @@ with sync_playwright() as p:
     ok('no sign-in, password or key field', page.locator('input[type=password], input[type=email]').count() == 0)
     story = page.locator('main').evaluate('e => e.textContent')
     ok('story draws without broken values', not any(x in story for x in ('NaN', 'undefined', 'Infinity', 'null')))
-    ok('five numbered steps', page.locator('.count').count() == 5)
+    ok('six numbered steps', page.locator('.count').count() == 6)
     page.wait_for_selector('#years[data-ready]')
     tale = json.loads((Path(__file__).resolve().parents[1] / 'outputs/site/dist/data/story.json').read_text())
     count = """() => { const c = document.getElementById('years'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] === 31 && d[i + 1] === 141) n++; return n * 9; }"""
@@ -93,6 +93,15 @@ with sync_playwright() as p:
         left.append(int(page.locator('#left').inner_text()))
     v = page.evaluate('() => { const m = E.compute(meta.stats, meta, E.defaults).conservation.methods[0]; return m.net / m.gross * 100; }')
     ok('the 100 tons shrink step by step to the VM0048 share', left[0] == 100 and left == sorted(left, reverse=True) and abs(left[-1] - v) < 1)
+    engine = page.evaluate('() => { const r = E.compute(meta.stats, meta, E.defaults); return Object.fromEntries([...r.conservation.methods, ...r.restoration.methods].map(m => [m.id, [m.net, m.gross]])); }')
+    for i, (net, gross) in engine.items():
+        page.click(f'#rules-story [data-pick={i}]')
+        assert abs(int(page.locator('#rules-story .huge').inner_text()) - net / gross * 100) < 1, i
+        assert page.locator('#rules-story [aria-checked=true]').count() == 1
+    ok('one tap on each of the five rulebooks shows its own share of credits')
+    page.click('#rules-story [data-pick=vm0048]')
+    page.keyboard.press('ArrowDown')
+    ok('arrow keys change the rulebook', page.locator('#rules-story [aria-checked=true]').get_attribute('data-pick') == 'm002')
     deep = lambda k: page.evaluate(f"() => {{ document.querySelector('[data-deep={k}]').open = true; }}")
     ok('specialist sections start closed', page.locator('.deep[open]').count() == 0)
     for k in ('land', 'change', 'protect', 'restore', 'money', 'test', 'decide'):
@@ -122,6 +131,7 @@ with sync_playwright() as p:
     ok('land classes add up to the pixels counted', abs(sum(s['land_ha']) - s['pixels'] * .09) < .1)
     o = s['overlap_ha']
     ok('agreement causes add up to both sources', abs(sum(s['agreement_ha']) - (o['prodes'] + o['gfw'] - o['both'])) < .1)
+    ok('the rulebook comparison follows the uploaded area', 'one' in page.locator('#rules-pick .cap').inner_text() and page.locator('#rules-pick [data-pick]').count() == 5 and page.locator('#rules-pick [aria-checked=true]').get_attribute('data-pick') == 'm002')
     upload('hole.kml', kml(poly(A, HOLE)))
     ok('a hole is removed from the count', abs(state()['pixels'] / one - .64) < .001)
     msg = upload('twice.kml', kml(poly(A), poly(A)))

@@ -6,15 +6,16 @@ CarbonWorth AI helps a carbon buyer decide whether public evidence justifies a p
 
 ## What it shows
 
-The page tells one story in five steps, ends with what to ask the seller, and then lets the reader check an area. The rules, sources and doubts are in the section for specialists.
+The page tells one story in six steps, ends with what to ask the seller, and then lets the reader check an area. The rules, sources and doubts are in the section for specialists.
 
 | Step | Question | Answer for the municipality |
 |---|---|---|
 | 1 | What happened to the forest? | It shrank by 307,918 hectares, one-fifth, from 1985 to 2025 |
 | 2 | How can land earn credits? | 50 of every 100 hectares could be protected and 16 could grow back |
 | 3 | How much becomes credits? | 33 of every 100 tons protected under VM0048, and none under M002 |
-| 4 | Does the price cover the cost? | No. A protection credit costs US$26.03, and the best-rated ones sold for US$7.75 |
-| 5 | Can the forecast be wrong? | Yes. A past average was 2.6 times too high in 2014–2019 |
+| 4 | What does the choice of methodology change? | On the same land, protection gives 939,000 credits under VM0048 and none under M002. Restoration gives 2.35, 3.79 or 4.27 million under VM0047, Isometric or Gold Standard |
+| 5 | Does the price cover the cost? | No. A protection credit costs US$26.03, and the best-rated ones sold for US$7.75 |
+| 6 | Can the forecast be wrong? | Yes. A past average was 2.6 times too high in 2014–2019 |
 
 tCO₂e means metric tons of carbon dioxide equivalent. All credit volumes are screening scenarios. None is certified, and methods for the same land must not be added.
 
