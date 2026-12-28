@@ -21,13 +21,15 @@
     return wrap(w, h, s, name + ', largest value ' + f(v[m]) + ' in ' + ys[m]);
   }
   /* From physical potential to creditable volume */
-  function fall(w, gross, steps, net, f) {
-    const wide = w > 520, lab = wide ? 250 : 0, rh = wide ? 32 : 50, num = 96, span = w - lab - num, k = gross > 0 ? span / gross : 0; let left = gross, s = '', y = 0;
+  const whisk = (a, b, y, c = '#111') => `<path d="M${a} ${y}H${b}M${a} ${y - 6}V${y + 6}M${b} ${y - 6}V${y + 6}" stroke="${c}" stroke-width="2" fill="none"/>`;
+  function fall(w, gross, steps, net, f, range) {
+    const wide = w > 520, lab = wide ? 250 : 0, rh = wide ? 32 : 50, num = 96, span = w - lab - num, k = gross > 0 ? span / Math.max(gross, range ? range.p95 : 0) : 0; let left = gross, s = '', y = 0;
     const row = (t, a, b, c, v, bold) => { const yy = wide ? y + 20 : y + 14, by = wide ? y + 5 : y + 21; s += T(0, yy, t, { b: bold }) + `<rect x="${lab + Math.max(0, a) * k}" y="${by}" width="${Math.max(1, (b - Math.max(0, a)) * k)}" height="20" fill="${c}"/>` + T(w, by + 15, v, { a: 'end', b: bold }); y += rh; };
     row('Physical effect of the project', 0, gross, '#8FAFA5', f(gross), 1);
     for (const [t, v] of steps) { row(t, left - v, Math.max(0, left), '#D9A679', (Math.round(v) ? '−' : '') + f(v)); left -= v; }
     row(net > 0 ? 'Potentially creditable' : 'Nothing left to credit', 0, net, G, f(net), 1);
-    return wrap(w, y, s, 'Physical effect ' + f(gross) + ', potentially creditable ' + f(net));
+    if (range && gross > 0) s += whisk(lab + range.p5 * k, lab + range.p95 * k, y - rh + (wide ? 15 : 31), P);
+    return wrap(w, y, s, 'Physical effect ' + f(gross) + ', potentially creditable ' + f(net) + (range ? ', likely range ' + f(range.p5) + ' to ' + f(range.p95) : ''));
   }
   function tornado(w, rows, mid, f, ff) {
     const max = Math.max(mid, ...rows.flatMap(r => [r.low, r.high])) || 1, k = (w - 16) / max; let s = '', y = 0;
@@ -38,17 +40,17 @@
   }
   /* Predicted clearing by method against what happened */
   function dots(w, rows, observed, f, note) {
-    const max = Math.max(observed, ...rows.map(r => r.v)) * 1.05 || 1, k = (w - 20) / max, ox = observed * k + 10; let s = '', y = 0;
+    const max = Math.max(observed, ...rows.map(r => r.hi || r.v)) * 1.05 || 1, k = (w - 20) / max, ox = observed * k + 10; let s = '', y = 0;
     s += T(0, 14, note, { b: 1, c: P }) + T(w, 14, f(observed), { a: 'end', b: 1, c: P }) + `<rect x="10" y="21" width="${Math.max(1, ox - 10)}" height="10" fill="${P}"/>`; y = 42;
     for (const r of rows) { const x = r.v * k + 10;
-      s += T(0, y + 14, r.t) + T(w, y + 14, f(r.v), { a: 'end', b: 1 }) + `<line x1="10" x2="${w - 10}" y1="${y + 28}" y2="${y + 28}" stroke="${L}"/><line x1="${Math.min(x, ox)}" x2="${Math.max(x, ox)}" y1="${y + 28}" y2="${y + 28}" stroke="${r.v > observed ? '#D9A679' : '#8FAFA5'}" stroke-width="8"/><line x1="${ox}" x2="${ox}" y1="${y + 19}" y2="${y + 37}" stroke="${P}" stroke-width="3"/><circle cx="${x}" cy="${y + 28}" r="7" fill="${G}"/>`; y += 46; }
-    return wrap(w, y, s, note + ' ' + f(observed) + '; ' + rows.map(r => r.t + ' ' + f(r.v)).join('; '));
+      s += T(0, y + 14, r.t) + T(w, y + 14, f(r.v), { a: 'end', b: 1 }) + `<line x1="10" x2="${w - 10}" y1="${y + 28}" y2="${y + 28}" stroke="${L}"/><line x1="${Math.min(x, ox)}" x2="${Math.max(x, ox)}" y1="${y + 28}" y2="${y + 28}" stroke="${r.v > observed ? '#D9A679' : '#8FAFA5'}" stroke-width="8"/><line x1="${ox}" x2="${ox}" y1="${y + 19}" y2="${y + 37}" stroke="${P}" stroke-width="3"/><circle cx="${x}" cy="${y + 28}" r="7" fill="${G}"/>` + (r.hi ? whisk(r.lo * k + 10, r.hi * k + 10, y + 28, G) : ''); y += 46; }
+    return wrap(w, y, s, note + ' ' + f(observed) + '; ' + rows.map(r => r.t + ' ' + f(r.v) + (r.hi ? ', 95% interval ' + f(r.lo) + ' to ' + f(r.hi) : '')).join('; '));
   }
   /* Break-even price against observed market prices */
   function price(w, rows, f) {
     const max = Math.max(...rows.flatMap(r => [r.hi, r.v === null ? 0 : Math.min(r.v, r.hi * 6)])) * 1.08, k = (w - 20) / max; let s = '', y = 0;
     for (const r of rows) { const over = r.v !== null && r.v > r.hi * 6;
-      s += T(0, y + 14, r.t, { b: 1 }) + T(w, y + 14, r.v === null ? 'No credits to sell' : 'Needs ' + f(r.v), { a: 'end', b: 1, c: r.v === null || r.v > r.hi ? P : G }) + `<line x1="10" x2="${w - 10}" y1="${y + 31}" y2="${y + 31}" stroke="${L}"/><rect x="${r.lo * k + 10}" y="${y + 23}" width="${(r.hi - r.lo) * k}" height="16" fill="#8FAFA5"/>` + (r.v === null ? '' : `<circle cx="${Math.min(r.v, max / 1.08) * k + 10}" cy="${y + 31}" r="7" fill="${r.v > r.hi ? P : G}"/>`) + (over ? T(w, y + 52, 'off the scale', { a: 'end', m: 1 }) : ''); y += 58; }
+      s += T(0, y + 14, r.t, { b: 1 }) + T(w, y + 14, r.v === null ? 'No credits to sell' : 'Needs ' + f(r.v), { a: 'end', b: 1, c: r.v === null || r.v > r.hi ? P : G }) + `<line x1="10" x2="${w - 10}" y1="${y + 31}" y2="${y + 31}" stroke="${L}"/><rect x="${r.lo * k + 10}" y="${y + 23}" width="${(r.hi - r.lo) * k}" height="16" fill="#8FAFA5"/>` + (r.b ? whisk(Math.min(r.b[0], max) * k + 10, Math.min(r.b[1], max) * k + 10, y + 31) : '') + (r.v === null ? '' : `<circle cx="${Math.min(r.v, max / 1.08) * k + 10}" cy="${y + 31}" r="7" fill="${r.v > r.hi ? P : G}"/>`) + (r.v !== null && (over || r.b && r.b[1] > max) ? T(w, y + 52, 'continues off the scale', { a: 'end', m: 1 }) : ''); y += 58; }
     return wrap(w, y, s, rows.map(r => r.t + ': market ' + f(r.lo) + ' to ' + f(r.hi) + ', break-even ' + (r.v === null ? 'not available' : f(r.v))).join('; '));
   }
   root.Charts = { share, years, fall, tornado, dots, price, colors: { G, M, L, P, V }, esc };

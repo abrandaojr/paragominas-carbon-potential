@@ -5,18 +5,20 @@
   const T90 = 1.6449, T67 = 0.4307, Z40 = 0.2533;
   const FIELD = { burned: 88.7, logged: 133.9 };            // Mg C/ha, plots in Paragominas
   const FEES = { listing: 1500, registration: 3750, verification: 5000, account: 750, levy: 0.23, padaBase: 10000, padaHa: 0.25, padaCap: 150000 };
-  const AUDIT = { validation: 27500, first: 30000, later: 20000 };
+  /* Older costs in 2026 dollars: US consumer price index (BLS series CUUR0000SA0), yearly averages, 2026 through November. */
+  const CPI = { 2008: 215.30, 2012: 229.59, 2026: 333.07 }, now = (v, y) => v * CPI[2026] / CPI[y];
+  const AUDIT = { validation: now(27500, 2012), first: now(30000, 2012), later: now(20000, 2012) };
   const defaults = {
     source: 'prodes', cYears: 6, effect: 47, displaced: 20, market: 90, buffer: 20,
     rYears: 20, enrolled: 25, growth: 1.3, grazing: 10,
-    cPrice: 5.66, rPrice: 18.14, protect: 4.5, plant: 608, discount: 10
+    cPrice: 5.66, rPrice: 18.14, protect: 6.96, plant: 608, discount: 10
   };
   const limits = {
     cYears: [1, 10], effect: [0, 100], displaced: [0, 100], market: [10, 100], buffer: [0, 60],
     rYears: [5, 20], enrolled: [0, 100], growth: [0, 6], grazing: [0, 100],
     cPrice: [0, 500], rPrice: [0, 500], protect: [0, 500], plant: [0, 20000], discount: [0, 40]
   };
-  const ranges = { effect: [24, 47, 68], displaced: [0, 20, 40], growth: [0.8, 1.3, 1.8], grazing: [0, 10, 25], market: [70, 90], cPrice: [3.56, 5.66, 7.75], rPrice: [12.8, 18.14, 23.47] };
+  const ranges = { effect: [24, 47, 68], displaced: [0, 20, 40], growth: [0.8, 1.3, 1.8], grazing: [0, 10, 25], market: [70, 90], cPrice: [3.56, 5.66, 7.75], rPrice: [12.8, 18.14, 23.47], protect: [4.5, 6.96, 9.42], plant: [191, 608, 1024] };
 
   function validate(p) {
     if (!['prodes', 'gfw'].includes(p.source)) throw Error('Choose PRODES or Global Forest Watch as the source.');
@@ -55,9 +57,9 @@
     };
   }
 
-  function restoration(s, m, p) {
+  function restoration(s, m, p, o = {}) {
     const ha = s.candidate_open_ha * p.enrolled / 100, perHa = p.growth * (1 + ROOT) * CO2, gross = ha * perHa * p.rYears;
-    const pb = m.natural_regrowth[0].share, stock = density(m.stats.biomass_open_t_ha), leak = ha * p.grazing / 100 * stock;
+    const pb = o.natural !== undefined ? o.natural : m.natural_regrowth[0].share, stock = density(m.stats.biomass_open_t_ha * (o.biomass || 1)), leak = ha * p.grazing / 100 * stock;
     const vA = gross * 0.10, vB = gross * 0.90 * pb, vk = gross - vA - vB, vBuf = vk * p.buffer / 100;
     const gBuf = Math.max(0, gross - leak) * 0.20, iB = gross * pb, iBuf = Math.max(0, gross - iB - leak) * 0.20;
     return {
@@ -92,16 +94,42 @@
   function tri(u, a, c, b) { if (b <= a) return c; const f = (c - a) / (b - a); return u < f ? a + Math.sqrt(u * (b - a) * (c - a)) : b - Math.sqrt((1 - u) * (b - a) * (b - c)); }
   /* Ranges move with the user's central value and keep the published spread. */
   function span(k, v) { const [a, c, b] = ranges[k]; return [Math.max(0, v - (c - a)), v, Math.min(limits[k][1], v + (b - c))]; }
-  function simulate(s, m, p, n = 2000) {
-    const r = rng(20261228), out = {}, q = m.quantity[p.source];
-    const bl = FIELD.burned / (m.stats.biomass_open_t_ha * CF), bh = FIELD.logged / (m.stats.biomass_open_t_ha * CF);
+  const cons = id => id === 'vm0048' || id === 'm002';
+  const at = (a, q) => a[Math.min(a.length - 1, Math.floor(a.length * q))];
+  const three = a => { a.sort((x, y) => x - y); return { p5: at(a, .05), p50: at(a, .5), p95: at(a, .95) }; };
+  /* Clearing share of the riskiest `area` hectares, for one set of shares by risk bin */
+  function shareOf(s, w, area) { let left = area / .09, sh = 0; for (let i = s.risk_bins_open.length - 1; i > 0 && left > .5; i--) { const k = Math.min(left, s.risk_bins_open[i]); sh += k * w[i]; left -= k; } return sh; }
+  /* Observed over expected clearing in test blocks close in size to the area; 1 for the whole municipality */
+  function local(s, m) {
+    if (s.pixels > m.stats.pixels * .5) return [1];
+    const km = Math.sqrt(s.pixels * .0009); return m.risk_local_error.reduce((a, b) => Math.abs(Math.log(b.km / km)) < Math.abs(Math.log(a.km / km)) ? b : a).ratio;
+  }
+  /* One simulated case. The same seed serves every plan, so plans face the same futures. */
+  function drawer(s, m, p, area) {
+    const r = rng(20261228), q = m.quantity[p.source], c0 = m.stats.biomass_open_t_ha * CF, loc = local(s, m), regrown = m.natural_regrowth.map(b => b.share);
+    const shares = (s.risk_bins_open ? m.risk_pixel_share_draws : []).map(w => shareOf(s, w, area));
+    return () => {
+      const d = { ...p }; for (const k of ['effect', 'displaced', 'growth', 'grazing', 'cPrice', 'rPrice', 'protect', 'plant']) { const u = r(); d[k] = (p.fixed || []).includes(k) ? p[k] : tri(u, ...span(k, p[k])); }
+      const u = r(); if (p.market === 90) d.market = u < .5 ? 70 : 90;
+      const ha = tri(r(), q.low_ha_yr, q.mean_ha_yr, q.high_ha_yr), sh = shares.length ? shares[Math.floor(r() * shares.length)] : (r(), s.risk_share_open), near = loc[Math.floor(r() * loc.length)];
+      return { d, rate: ha * q.share_on_ten_year_forest * sh * near, biomass: tri(r(), FIELD.burned / c0, 1, FIELD.logged / c0), natural: Math.min(...regrown) + r() * (Math.max(...regrown) - Math.min(...regrown)) };
+    };
+  }
+  /* Range of credits, dollars and break-even price for one plan. Nine of ten cases fall between p5 and p95. */
+  function band(s, m, p, id, area, n = 2000) {
+    const next = drawer(s, m, p, area), more = { rate: [], ef: [], base: [], perHa: [] }, cut = [], net = [], npv = [], be = [], part = [], st = cons(id) ? { ...s, forest_open_ha: area } : s;
     for (let i = 0; i < n; i++) {
-      const d = { ...p }; for (const k of ['effect', 'displaced', 'growth', 'grazing']) d[k] = tri(r(), ...span(k, p[k]));
-      const mult = tri(r(), q.low_ha_yr, q.mean_ha_yr, q.high_ha_yr) / q.mean_ha_yr, base = q.mean_ha_yr * q.share_on_ten_year_forest * s.risk_share_open;
-      const c = conservation(s, m, d, { rate: base * mult, biomass: tri(r(), bl, 1, bh) }), t = restoration(s, m, d);
-      for (const x of [...c.methods, ...t.methods]) (out[x.id] = out[x.id] || []).push(x.net);
+      const { d, rate, biomass, natural } = next(), all = cons(id) ? conservation(st, m, d, { rate, biomass }) : restoration(s, m, d, { biomass, natural }), x = all.methods.find(y => y.id === id), $ = money(cons(id) ? 'c' : 'r', id, x.net, area, d);
+      for (const k in more) if (all[k] !== undefined) more[k].push(all[k]);
+      x.steps.forEach(([, v], j) => (cut[j] = cut[j] || []).push(x.gross > 0 ? v / x.gross : 0));
+      net.push(x.net); npv.push($.npv); be.push($.breakEven === null ? Infinity : $.breakEven); part.push(x.gross > 0 ? x.net / x.gross : 0);
     }
-    for (const k in out) { const a = out[k].sort((x, y) => x - y); out[k] = { p5: a[Math.floor(n * .05)], p50: a[n >> 1], p95: a[Math.floor(n * .95)], zero: a.filter(x => x <= 0).length / n }; }
+    const none = net.filter(x => x <= 0).length / n, gain = npv.filter(x => x > 0).length / n;
+    return { net: three(net), npv: three(npv), breakEven: three(be), part: three(part), none, gain, cases: n, steps: cut.map(three), ...Object.fromEntries(Object.entries(more).filter(([, v]) => v.length).map(([k, v]) => [k, three(v)])) };
+  }
+  function simulate(s, m, p, n = 2000) {
+    const rHa = s.candidate_open_ha * p.enrolled / 100, out = {};
+    for (const id of ['vm0048', 'm002', 'vm0047', 'gold', 'isometric']) out[id] = band(s, m, p, id, cons(id) ? s.forest_open_ha : rHa, n);
     return out;
   }
 
@@ -157,8 +185,8 @@
   function compute(s, m, p) {
     validate(p); p = { ...p }; for (const k in limits) p[k] = Number(p[k]);
     const c = conservation(s, m, p), r = restoration(s, m, p), sim = simulate(s, m, p);
-    c.methods = c.methods.map(x => ({ ...x, range: sim[x.id], money: money('c', x.id, x.net, s.forest_open_ha, p), maturity: maturity('c', s) }));
-    r.methods = r.methods.map(x => ({ ...x, range: sim[x.id], money: money('r', x.id, x.net, r.ha, p), maturity: x.id === 'isometric' && maturity('r', s) !== 'Insufficient evidence' ? 'Exploratory scenario' : maturity('r', s) }));
+    c.methods = c.methods.map(x => ({ ...x, range: { ...sim[x.id].net, zero: sim[x.id].none }, sim: sim[x.id], money: money('c', x.id, x.net, s.forest_open_ha, p), maturity: maturity('c', s) }));
+    r.methods = r.methods.map(x => ({ ...x, range: { ...sim[x.id].net, zero: sim[x.id].none }, sim: sim[x.id], money: money('r', x.id, x.net, r.ha, p), maturity: x.id === 'isometric' && maturity('r', s) !== 'Insufficient evidence' ? 'Exploratory scenario' : maturity('r', s) }));
     return { parameters: p, conservation: c, restoration: r, certified_units: null, marketable_units: null };
   }
   /* Return-seeking plan: protect the forest at highest modeled risk first and stop where the net present value peaks. */
@@ -179,18 +207,6 @@
     const c = ['vm0048', 'm002'].map((id, k) => { const o = top(k); return o && { ...o.methods[k], k: 'c', ha: o.ha, part: o.part }; }).filter(Boolean);
     return [...c, ...r.methods.map(x => ({ ...x, k: 'r', ha: r.ha, part: p.enrolled / 100, money: money('r', x.id, x.net, r.ha, p) }))];
   }
-  /* Share of simulated cases in which a fixed VM0048 plan earns more than it costs; price varies too. */
-  function odds(s, m, p, area, n = 2000) {
-    const plan = plans(s, m, p).find(o => Math.abs(o.ha - area) < .05); if (!plan) return null;
-    const w = m.risk_pixel_share; let left = area / .09, share = 0; for (let i = 21; i >= 0 && left > .5; i--) { share += s.risk_bins_open[i] * w[i]; left -= s.risk_bins_open[i]; }
-    const st = { ...s, forest_open_ha: area, risk_share_open: share }, r = rng(20261228), q = m.quantity[p.source], a = [], bl = FIELD.burned / (m.stats.biomass_open_t_ha * CF), bh = FIELD.logged / (m.stats.biomass_open_t_ha * CF);
-    for (let i = 0; i < n; i++) {
-      const d = { ...p }; for (const k of ['effect', 'displaced', 'cPrice']) d[k] = tri(r(), ...span(k, p[k]));
-      const rate = tri(r(), q.low_ha_yr, q.mean_ha_yr, q.high_ha_yr) * q.share_on_ten_year_forest * share, x = conservation(st, m, d, { rate, biomass: tri(r(), bl, 1, bh) }).methods[0];
-      a.push(money('c', 'vm0048', x.net, area, d).npv);
-    }
-    a.sort((x, y) => x - y); return { p5: a[Math.floor(n * .05)], p50: a[n >> 1], p95: a[Math.floor(n * .95)], gain: a.filter(x => x > 0).length / n };
-  }
-  const api = { plans, options, odds, defaults, limits, ranges, labels, validate, compute, conservation, restoration, money, simulate, tornado, counterfactuals, synthetic, density, uncertainty, span, FEES, AUDIT, FIELD, PASTURE };
+  const api = { plans, options, band, now, local, shareOf, defaults, limits, ranges, labels, validate, compute, conservation, restoration, money, simulate, tornado, counterfactuals, synthetic, density, uncertainty, span, FEES, AUDIT, FIELD, PASTURE };
   root.CarbonWorth = api; if (typeof module !== 'undefined') module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
