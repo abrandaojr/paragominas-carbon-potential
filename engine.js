@@ -11,12 +11,12 @@
   const defaults = {
     source: 'prodes', cYears: 6, effect: 47, displaced: 43, market: 90, buffer: 20,
     rYears: 20, enrolled: 25, growth: 1.3, grazing: 10,
-    cPrice: 5.66, rPrice: 18.14, protect: 6.96, plant: 608, discount: 10
+    cPrice: 5.66, rPrice: 18.14, protect: 6.96, plant: 608, discount: 10, share: 0
   };
   const limits = {
     cYears: [1, 10], effect: [0, 100], displaced: [0, 100], market: [10, 100], buffer: [0, 60],
     rYears: [5, 20], enrolled: [0, 100], growth: [0, 6], grazing: [0, 100],
-    cPrice: [0, 500], rPrice: [0, 500], protect: [0, 500], plant: [0, 20000], discount: [0, 40]
+    cPrice: [0, 500], rPrice: [0, 500], protect: [0, 500], plant: [0, 20000], discount: [0, 40], share: [0, 90]
   };
   const ranges = { effect: [24, 47, 68], displaced: [0, 43, 53], growth: [0.8, 1.3, 1.8], grazing: [0, 10, 25], market: [70, 90], cPrice: [3.56, 5.66, 7.75], rPrice: [12.8, 18.14, 23.47], protect: [4.5, 6.96, 9.42], plant: [191, 608, 1024] };
 
@@ -30,17 +30,17 @@
   const labels = {
     cYears: 'Conservation period', effect: 'Clearing the project prevents', displaced: 'Prevented clearing that moves elsewhere', market: 'Market leakage factor', buffer: 'Buffer pool share',
     rYears: 'Restoration period', enrolled: 'Candidate pasture enrolled', growth: 'Forest regrowth', grazing: 'Grazing that moves and clears forest',
-    cPrice: 'Conservation credit price', rPrice: 'Restoration credit price', protect: 'Protection cost', plant: 'Restoration cost', discount: 'Discount rate'
+    cPrice: 'Conservation credit price', rPrice: 'Restoration credit price', protect: 'Protection cost', plant: 'Restoration cost', discount: 'Discount rate', share: 'Sales shared with communities'
   };
   const density = agb => agb * CF * (1 + ROOT) * CO2;       // tCO2e per hectare, above and below ground
-  const uncertainty = agb => (FIELD.logged - FIELD.burned) / 2 / (agb * CF) * 100;
+  const uncertainty = (agb, m) => m && m.biomass_error ? m.biomass_error * 100 : (FIELD.logged - FIELD.burned) / 2 / (agb * CF) * 100;
 
   function conservation(s, m, p, o = {}) {
     const q = m.quantity[p.source], level = o.quantity || 'mean_ha_yr', agb = (s.biomass_open_t_ha || 0) * (o.biomass || 1);
     const allocated = q[level] * (o.mult || 1) * q.share_on_ten_year_forest * s.risk_share_open;
     const rate = o.rate !== undefined ? o.rate : allocated;
     const ha = Math.min(s.forest_open_ha, rate * p.cYears), ef = Math.max(0, density(agb) - PASTURE);
-    const base = ha * ef, avoided = base * p.effect / 100, U = agb ? uncertainty(agb) : 0;
+    const base = ha * ef, avoided = base * p.effect / 100, U = agb ? uncertainty(agb, m) : 0;
     const df = U > 10 ? U / 100 * T67 / T90 : 0;
     const kept = avoided * (1 - df), leakV = avoided * p.displaced / 100, bufV = kept * p.buffer / 100;
     const f = m.fate_of_clearing_2016_2022, known = [15, 20, 21, 30, 39, 41].reduce((a, k) => a + (f[k] || 0), 0);
@@ -85,9 +85,9 @@
     const yearly = (verra ? FEES.account : 0), levy = verra ? FEES.levy : 0;
     const fieldTotal = field0 + field * years, fixed = setup + audit + yearly * years;
     const pvCost = setup + auditPv + field0 + (field + yearly) * a, pvUnits = net / years * a;
-    const sales = net * price, cost = area > 0 ? fieldTotal + fixed + levy * net : 0;
+    const kept = 1 - (p.share || 0) / 100, sales = net * price, shared = area > 0 ? sales * (1 - kept) : 0, cost = area > 0 ? fieldTotal + fixed + levy * net + shared : 0;
     return { sales, fieldCost: area > 0 ? fieldTotal : 0, programCost: area > 0 ? fixed + levy * net : 0, cost, balance: sales - cost,
-      npv: area > 0 ? pvUnits * (price - levy) - pvCost : 0, breakEven: pvUnits > 0 ? pvCost / pvUnits + levy : null };
+      npv: area > 0 ? pvUnits * (price * kept - levy) - pvCost : 0, breakEven: pvUnits > 0 ? (pvCost / pvUnits + levy) / kept : null };
   }
 
   function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -110,16 +110,16 @@
     const r = rng(20261228), q = m.quantity[p.source], c0 = m.stats.biomass_open_t_ha * CF, loc = local(s, m), regrown = m.natural_regrowth.map(b => b.share);
     const shares = (s.risk_bins_open ? m.risk_pixel_share_draws : []).map(w => shareOf(s, w, area));
     return () => {
-      const d = { ...p }; for (const k of ['effect', 'displaced', 'growth', 'grazing', 'cPrice', 'rPrice', 'protect', 'plant']) { const u = r(); d[k] = (p.fixed || []).includes(k) ? p[k] : tri(u, ...span(k, p[k])); }
+      const d = { ...p }; for (const k of ['effect', 'displaced', 'growth', 'grazing', 'cPrice', 'rPrice', 'protect', 'plant']) { const u = r(); d[k] = (p.fixed || []).includes(k) ? p[k] : tri(u, ...(k === 'growth' && m.growth_range && p[k] === m.growth_range[1] ? m.growth_range : span(k, p[k]))); }
       /* 8 of 44 evaluated projects did not reduce clearing; the others are scaled so the average stays the same */
       if (r() < FAIL) d.effect = 0; else d.effect = Math.min(100, d.effect / (1 - FAIL));
       const u = r(); if (p.market === 90) d.market = u < .5 ? 70 : 90;
       const ha = tri(r(), ...q.forecast_ha_yr), sh = shares.length ? shares[Math.floor(r() * shares.length)] : (r(), s.risk_share_open), near = loc[Math.floor(r() * loc.length)];
-      return { d, rate: ha * q.share_on_ten_year_forest * sh * near, biomass: tri(r(), FIELD.burned / c0, 1, FIELD.logged / c0), natural: Math.min(...regrown) + r() * (Math.max(...regrown) - Math.min(...regrown)) };
+      return { d, rate: ha * q.share_on_ten_year_forest * sh * near * (m.map_fit ? tri(r(), ...m.map_fit) / m.map_fit[1] : 1), biomass: m.biomass_error ? tri(r(), 1 - m.biomass_error, 1, 1 + m.biomass_error) : tri(r(), FIELD.burned / c0, 1, FIELD.logged / c0), natural: Math.min(...regrown) + r() * (Math.max(...regrown) - Math.min(...regrown)) };
     };
   }
   /* Range of credits, dollars and break-even price for one plan. Nine of ten cases fall between p5 and p95. */
-  function band(s, m, p, id, area, n = 2000) {
+  function band(s, m, p, id, area, n = 2000, keep = false) {
     const next = drawer(s, m, p, area), more = { rate: [], ef: [], base: [], perHa: [] }, cut = [], net = [], npv = [], be = [], part = [], st = cons(id) ? { ...s, forest_open_ha: area } : s;
     for (let i = 0; i < n; i++) {
       const { d, rate, biomass, natural } = next(), all = cons(id) ? conservation(st, m, d, { rate, biomass }) : restoration(s, m, d, { biomass, natural }), x = all.methods.find(y => y.id === id), $ = money(cons(id) ? 'c' : 'r', id, x.net, area, d);
@@ -128,7 +128,26 @@
       net.push(x.net); npv.push($.npv); be.push($.breakEven === null ? Infinity : $.breakEven); if (x.gross > 0) part.push(x.net / x.gross);
     }
     const none = net.filter(x => x <= 0).length / n, gain = npv.filter(x => x > 0).length / n;
-    return { net: three(net), npv: three(npv), breakEven: three(be), part: three(part), none, gain, cases: n, steps: cut.map(three), ...Object.fromEntries(Object.entries(more).filter(([, v]) => v.length).map(([k, v]) => [k, three(v)])) };
+    return { ...(keep ? { all: npv, mean: mean(npv) } : {}), net: three(net), npv: three(npv), breakEven: three(be), part: three(part), none, gain, cases: n, steps: cut.map(three), ...Object.fromEntries(Object.entries(more).filter(([, v]) => v.length).map(([k, v]) => [k, three(v)])) };
+  }
+  /* Choices a project makes by degree, not by yes or no. `levels` for the area run from the riskiest forest outward. */
+  function choices(s, m, p, id, area) {
+    const c = cons(id), price = c ? 'cPrice' : 'rPrice', move = c ? 'displaced' : 'grazing', near = (a, v) => a.reduce((x, y) => Math.abs(y - v) < Math.abs(x - v) ? y : x);
+    let levels; if (c) { const a = plans(s, m, p).map(o => o.ha), i = a.indexOf(near(a, area)), from = Math.max(0, Math.min(i - 2, a.length - 5)); levels = a.slice(from, from + 5); } else levels = [.05, .1, .25, .4, .5].map(k => k * s.candidate_open_ha);
+    return [{ k: 'area', levels, now: near(levels, area) }, { k: price, lo: ranges[price][0], hi: ranges[price][2], now: p[price] }, { k: move, lo: ranges[move][0], hi: ranges[move][2], now: p[move] }, { k: 'buffer', lo: 12, hi: 60, now: p.buffer }, { k: 'share', lo: 0, hi: 50, now: p.share || 0 }];
+  }
+  /* Monte Carlo over choices and unknowns together. Every case draws each choice evenly over its range and each unknown from
+     its evidence. The average money left in five steps of one choice shows how much that choice matters. */
+  function mix(s, m, p, id, area, n = 10000) {
+    const c = cons(id), list = choices(s, m, p, id, area), r = rng(20270101), sets = list[0].levels.map(a => ({ a, next: drawer(s, m, p, a) })), rows = list.map(x => ({ ...x, cells: Array.from({ length: x.levels ? x.levels.length : 5 }, () => []) })), all = [];
+    for (let i = 0; i < n; i++) {
+      const at_ = list.map(() => r()), g = Math.min(sets.length - 1, Math.floor(at_[0] * sets.length)), { d, rate, biomass, natural } = sets[g].next(), a = sets[g].a;
+      list.forEach((x, k) => { if (k) d[x.k] = x.lo + (x.hi - x.lo) * at_[k]; });
+      const x = (c ? conservation({ ...s, forest_open_ha: a }, m, d, { rate, biomass }) : restoration({ ...s, candidate_open_ha: a, }, m, { ...d, enrolled: 100 }, { biomass, natural })).methods.find(y => y.id === id), v = money(c ? 'c' : 'r', id, x.net, a, d).npv;
+      all.push(v); rows.forEach((x, k) => x.cells[k ? Math.min(4, Math.floor(at_[k] * 5)) : g].push(v));
+    }
+    const out = rows.map(({ cells, ...x }) => { const steps = cells.map((v, i) => ({ value: x.levels ? x.levels[i] : x.lo + (x.hi - x.lo) * (i + .5) / 5, mean: v.length ? mean(v) : 0, gain: v.length ? v.filter(q => q > 0).length / v.length : 0, ...three(v) })), w = steps.map(q => q.mean); return { ...x, steps, swing: Math.max(...w) - Math.min(...w) }; });
+    return { cases: n, gain: all.filter(v => v > 0).length / n, mean: mean(all), npv: three(all), rows: out.sort((a, b) => b.swing - a.swing) };
   }
   /* What is worth finding out first. For each unknown: how much better the go or no-go choice pays, on average, once that
      unknown is known (expected value of partial perfect information). A random input measures the noise and is subtracted. */
@@ -227,6 +246,27 @@
     const c = ['vm0048', 'm002'].map((id, k) => { const o = top(k); return o && { ...o.methods[k], k: 'c', ha: o.ha, part: o.part }; }).filter(Boolean);
     return [...c, ...r.methods.map(x => ({ ...x, k: 'r', ha: r.ha, part: p.enrolled / 100, money: money('r', x.id, x.net, r.ha, p) }))];
   }
-  const api = { worth, plans, options, band, now, local, shareOf, defaults, limits, ranges, labels, validate, compute, conservation, restoration, money, simulate, tornado, counterfactuals, synthetic, density, uncertainty, span, FEES, AUDIT, FIELD, PASTURE };
+  /* Yearly growth of young tropical forest by continent, metric tons of biomass per hectare (Requena Suarez and others, 2019).
+     Start: the lowest median among the main lowland zones. Range: from the lowest 95% limit to the highest median. */
+  const GROWTH = { Americas: [2.0, 3.1, 5.0], Africa: [1.5, 2.9, 3.5], Asia: [0.5, 2.1, 2.4] };
+  const continent = lon => lon < -30 ? 'Americas' : lon < 60 ? 'Africa' : 'Asia';
+  /* Turns the measurements of world.js into the same inputs the Paragominas case uses. Classes run from the slowest to the
+     fastest yearly loss. Only the share of loss caused by clearing counts; wildfire, logging and storms do not. */
+  /* Clearing PRODES mapped over clearing this method gives, for 13 squares of Paragominas, 2016-2025 (codes/world_check.py).
+     Low: median square. Middle: all squares together. High: nine in ten squares fall below. Without the primary forest map
+     the total was 0.33, because loss in planted and young trees also counts. */
+  const FIT = { primary: [.2, .52, .92], other: [.1, .33, .92] };
+  function place(w, base) {
+    const PX = .09, k = w.bins_ha.map((v, i) => ({ ha: v, e: w.early[i] * w.clearing, l: w.late[i] * w.clearing, zone: i })).sort((a, b) => a.e + a.l - b.e - b.l), bins = Array(22).fill(0), low = Array(22).fill(0), mid = Array(22).fill(0), high = Array(22).fill(0);
+    k.forEach((c, i) => { bins[i + 1] = c.ha / PX; mid[i + 1] = (c.e + c.l) / 2 * PX; low[i + 1] = c.e * PX; high[i + 1] = c.l * PX; });
+    const past = base.fire.starts.map(x => x.ratio), zone = continent(w.lon), g = GROWTH[zone].map(x => x * CF), fit = w.primary ? FIT.primary : FIT.other;
+    const stats = { ...w, land_ha: [0, w.forest_ha, 0, w.regrow_ha, 0, 0, Math.max(0, w.area_ha - w.forest_ha - w.regrow_ha), 0, 0, 0], forest_open_ha: w.forest_ha, candidate_open_ha: w.regrow_ha * w.farms, biomass_open_t_ha: w.biomass,
+      risk_bins_open: bins, risk_share_open: bins.reduce((a, n, i) => a + n * mid[i], 0), annual: Object.fromEntries(w.annual.map((v, i) => [2000 + i, { prodes_ha: null, gfw_ha: v }]).slice(1)), zones: k };
+    const meta = { ...base, stats: { ...base.stats, biomass_open_t_ha: w.biomass }, biomass_error: Math.min(.6, w.biomass_sd * T90), growth_range: g, continent: zone,
+      quantity: { prodes: { mean_ha_yr: 1, low_ha_yr: Math.min(...past), high_ha_yr: Math.max(1, ...past, 1.26), forecast_ha_yr: [Math.min(...past), 1, 1.26], share_on_ten_year_forest: fit[1] } }, map_fit: fit,
+      risk_pixel_share: mid, risk_pixel_share_draws: [low, mid, high], fate_of_clearing_2016_2022: { 15: w.farms } };
+    return { stats, meta, params: { ...defaults, growth: +g[1].toFixed(4) } };
+  }
+  const api = { choices, mix, place, worth, plans, options, band, now, local, shareOf, defaults, limits, ranges, labels, validate, compute, conservation, restoration, money, simulate, tornado, counterfactuals, synthetic, density, uncertainty, span, FEES, AUDIT, FIELD, PASTURE };
   root.CarbonWorth = api; if (typeof module !== 'undefined') module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
