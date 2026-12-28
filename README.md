@@ -6,7 +6,7 @@ CarbonWorth AI is a prospecting tool. It shows where in Paragominas, Pará, Braz
 
 ## What it shows
 
-The page works like a short feasibility note. It opens with a verdict, then gives five checks, the five methodologies side by side and three next steps. The same page answers for the municipality or for an uploaded area. The rules, sources and doubts are in the section for specialists.
+The page opens with the problem: protecting the wrong forest for carbon credits loses money. It then works like a short feasibility note, with an answer in dollars and a decision tree of seven questions. The same page answers for the municipality or for an uploaded area. The rules, sources and doubts are in the section for specialists.
 
 | Part | Question | Answer for the municipality |
 |---|---|---|
@@ -14,9 +14,19 @@ The page works like a short feasibility note. It opens with a verdict, then give
 | Forest to protect | How much forest? | The 2% at highest risk, 18,243 hectares. Protecting all the open forest loses US$14.7 to 30.4 million |
 | Credits to sell | How many credits? | About 190,000 in 6 years (likely range 0 to 490,000) |
 | Money left | What is left after costs? | From a loss of US$710,000 to a gain of US$1.38 million, with a base estimate of US$73,000 |
-| Five checks | What do public maps show? | Old forest exists. The threat and the price margin are unsure. Project effect, land rights and consent are not known |
-| Methodologies | Which one pays more? | VM0048 gives the best base estimate. M002 leaves no credits to sell. The three restoration methods lose US$14.8 to 29.8 million at the base estimate |
-| Next steps | What comes first? | Find out if the project can stop clearing. Knowing it before investing is worth up to about US$120,000 |
+| Decision tree | Which questions decide it? | Seven, in the order below. The municipality reaches "do not invest yet", because three have no answer |
+
+A single "no" ends the path. Public maps and prices answer questions 1, 3, 5 and 6. The reader answers 2, 4 and 7, and the decision changes with each answer.
+
+1. Does the land have forest that qualifies? Yes, 880,030 hectares.
+2. Does everyone with rights to the land agree? Not known.
+3. Would the forest be cleared without the project? Yes, but the forecast is uncertain.
+4. Can the project stop the clearing, not just move it? Not known. Knowing it first saves up to about US$120,000 on average.
+5. How many credits are left to sell? VM0048 gives the best return. M002 leaves no credits. The three restoration methods lose US$14.8 to 29.8 million at the base estimate.
+6. Do sales cover the costs? Yes, but by a small margin.
+7. Can the project keep fire out? Not known. In 2015, fire reached 24% of the highest-risk forest.
+
+Where regrowing forest is the best plan, questions 1, 3, 4 and 7 change to fit it.
 
 The verdict follows a screening rule set for this tool, not an industry standard. **Maybe:** the base estimate gains and so do at least half of the simulated cases. **Probably not:** fewer do. **No:** fewer than 1 in 20 gains.
 

@@ -78,7 +78,7 @@ const DEEP = {
     ${bars([{ t: 'Highest-risk forest burned in 2015', v: n(fr.riskiest_2015), c: ORANGE }, { t: 'All older forest burned in 2015', v: n(fr.all_2015), c: SAGE }], v => v + '%')}
     <p>From ${fr.years[0]} to ${fr.years[1]}, fire reached ${num(fr.riskiest_per_year * 100, 1)}% of the highest-risk forest in an average year, against ${num(fr.all_per_year * 100, 1)}% of all older forest. A fire takes about 13.9 (± 2.9) metric tons of carbon per hectare. Over ${d.cYears} average years that is ${burn(11)} to ${burn(16.8)} tons of carbon dioxide, and the reserve holds ${short(two(spare))}. The returns shown here do not deduct fire. MODIS map cells of 500 m mix forest with burned pasture beside it, so the true share may be lower.</p>
     <h3>What each answer is worth before you invest</h3>
-    ${bars(order.map(([k, v]) => ({ t: ASK[k][0], v, c: GREEN })), v => v < 1000 ? 'Close to US$0' : usdS(v))}
+    ${bars(order.map(([k, v]) => ({ t: ASK[k], v, c: GREEN })), v => v < 1000 ? 'Close to US$0' : usdS(v))}
     <p>Each amount compares two choices for the best plan: investing on today’s evidence, or knowing that one answer first and walking away when it is bad. Knowing everything would be worth ${usdS(W.all)}. A study that costs more than its bar does not pay for itself. The first bar is long because 8 of 44 evaluated projects did not reduce clearing.</p>`;
   },
   land() {
@@ -208,50 +208,50 @@ const RULES = {
 let chosen = null;
 function rulebooks() {
   const all = E.options(stats, meta, params).filter(x => x.gross > 0).map(x => ({ x, q: band(stats, params, x) })), box = $('rules-list'), best = bestOf(stats, params);
-  if (!all.length) { $('rules-title').textContent = 'No rulebook has credits to count here'; box.innerHTML = ''; return; }
-  $('rules-title').textContent = best && best.money.npv > 0 ? `${RULES[best.id][0]} pays most here` : 'No rulebook pays here at the base estimate';
+  if (!box || !all.length) return;
   const on = all.some(o => o.x.id === chosen) ? chosen : best ? best.id : all[0].x.id;
   const row = ({ x, q }) => { const sold = params[x.k + 'Price'], be = x.money.breakEven;
     return `<div class="rule ${x.id === on ? 'on' : ''}"><button type="button" data-pick="${x.id}" aria-expanded="${x.id === on}"><span>${RULES[x.id][0]}<em>${x.k === 'c' ? 'Protects forest' : 'Grows forest back'}</em></span><span class="v"><b class="${x.net > 0 && x.money.npv > 0 ? '' : 'loss'}">${x.net > 0 ? usdS(x.money.npv) : 'No credits'}</b><em>${usdR(q.npv)}</em></span></button><div ${x.id === on ? '' : 'hidden'}><p>${RULES[x.id][1]}</p><p><b>${num(x.net / x.gross * 100)} of every 100 tons</b> become credits.${be ? ` Each costs <b>${price(be)}</b> and sells for <b>${price(sold)}</b>.` : ''} Area: ${ha(x.ha)}.</p></div></div>`; };
   box.innerHTML = all.map(row).join('') + `<p class="cap">Return after costs, with the likely range below it: nine of ten simulated cases. Today’s dollars, ${params.cYears} years for protection and ${params.rYears} for regrowth.</p>`;
 }
 
-/* Five questions a carbon project developer asks before paying for a study */
-const MARK = { yes: ['Yes', '<path d="M5 12.5 10 17.5 19 7"/>'], care: ['Unsure', '<path d="M12 5v9M12 18v.5"/>'], no: ['No', '<path d="M6 6 18 18M18 6 6 18"/>'], ask: ['Not known', '<path d="M8.5 9a3.5 3.5 0 1 1 5 3.2c-1 .5-1.5 1-1.5 2.3M12 18v.5"/>'] };
-function checklist() {
-  const o = E.options(stats, meta, params).find(x => x.id === 'vm0048'), v = verdict(), b = v.b, f = stats.forest_open_ha, fall = o && params.effect > 0 ? o.gross / (params.effect / 100) / result.conservation.ef / o.ha * 100 : 0, be = b && b.money.breakEven, sold = b && params[b.k + 'Price'], n = 8;
-  const list = [
-    [f > 0 ? 'yes' : 'no', 'Is there old forest to protect?', f > 0 ? `${ha(f)} have stood for at least 10 years, outside protected, Indigenous and quilombola (Afro-Brazilian community) land.` : 'The maps show none that a project could use.'],
-    [fall > 0 ? 'care' : 'no', 'Is that forest under threat?', fall > 0 ? `Without a project, about ${num(fall, fall < 10 ? 1 : 0)} of every 100 hectares at highest risk would be cleared in ${params.cYears} years. Past forecasts were up to ${num(1 / Math.min(...meta.fire.starts.map(x => x.ratio)), 1)} times too high.` : 'The model expects no clearing here.'],
-    [!be ? 'no' : v.q.breakEven.p95 < sold ? 'yes' : be < sold ? 'care' : 'no', 'Do credits cover their cost?', be ? `One credit costs ${price(be)} and sells for ${price(sold)}. In 2026, buyers paid ${price(E.ranges[b.k + 'Price'][0])} to ${price(E.ranges[b.k + 'Price'][2])}, depending on its rating.` : 'There are no credits to sell.'],
-    ['ask', 'Can the project stop the clearing?', `A <a href="https://doi.org/10.1038/s41467-026-71552-3" target="_blank" rel="noopener">2026 study</a> found no reduction in ${n} of 44 forest carbon projects.`],
-    ['ask', 'Are land rights and consent in place?', 'Public maps do not show land titles, carbon rights or community agreements.']];
-  const yes = list.filter(x => x[0] === 'yes').length, word = ['None', 'One', 'Two', 'Three', 'Four', 'Five'][yes];
-  $('checks-title').textContent = `${word} of five checks ${yes < 2 && yes ? 'is' : 'are'} a clear yes`;
-  $('checklist').innerHTML = list.map(([s, t, x]) => `<li class="${s}"><svg viewBox="0 0 24 24" aria-hidden="true">${MARK[s][1]}</svg><div><h3>${t}</h3><p>${x}</p></div><b>${MARK[s][0]}</b></li>`).join('');
-}
-
-const ASK = {
-  effect: ['Can the project really stop clearing?', 'Find out if the project can stop clearing', 'Compare this land with similar forest that has no project.'],
-  clearing: ['How much forest would fall without it?', 'Get the official clearing forecast', 'Verra, the program behind VM0048, sells a forecast for the exact boundary. It replaces our estimate.'],
-  displaced: ['How much clearing moves elsewhere?', 'Find out where the clearing would go', 'Ask who clears here and where else they own land.'],
-  price: ['What will buyers pay?', 'Get a written price from a buyer', 'Our price is a 2026 market average.'],
-  carbon: ['How much carbon do the trees hold?', 'Measure the trees', 'Field plots replace the satellite estimate.'],
-  cost: ['What does protection cost?', 'Price the protection', 'Ask for quotes for guards, fire control and owner payments.']
-};
+const ASK = { effect: 'Can the project stop the clearing?', clearing: 'How much forest would be cleared without it?', displaced: 'How much clearing moves elsewhere?', price: 'What will buyers pay?', carbon: 'How much carbon do the trees hold?', cost: 'What does protection cost?' };
 const ranked = (st, p, area) => { const W = E.worth(st, meta, p, area); return { W, order: Object.entries(W.each).sort((a, b) => b[1] - a[1]) }; };
-function nextSteps() {
-  const v = verdict(), b = v.b, rights = ['Confirm who owns the land and the carbon', 'Get title documents, a legal opinion and signed agreements with the communities affected.']; let list;
-  if (v.s === 'stop') {
-    list = [...(b ? [['Join neighboring land', `Audits and fees cost about ${usdS(b.money.programCost)} for this plan. A larger project shares them.`]] : []), ['Check another area', 'Look for land that covers the dark red areas on the map above. That forest is the most likely to be cleared, so protecting it yields more credits.']];
-  } else {
-    let first, last = ASK.clearing;
-    if (b.id === 'vm0048') { const { order } = ranked(stats, params, b.ha), [k, w] = order[0]; first = [ASK[k][1], ASK[k][2] + (w >= 1000 ? ` Knowing the answer before you invest saves up to <b>${usdS(w)}</b> on average.` : '')]; if (k === 'clearing') last = ASK.effect; }
-    else if (b.k === 'r') { first = ['Find out where the cattle would go', 'If they move to forest, the new clearing can cancel the credits.']; last = ASK.price; }
-    else first = ['Show that lost beef and soy will not come from other forest', 'This rulebook takes off most credits when they do.'];
-    list = [first, rights, last.slice(1)];
-  }
-  $('next-steps').innerHTML = list.map(([t, x]) => `<li><h3>${t}</h3><p>${x}</p></li>`).join(''); $('next-title').textContent = v.s === 'stop' ? 'What to do instead' : 'What to find out before you invest';
+/* The decision tree: maps and prices answer the first four questions, the reader answers the last two. One "no" ends the path. */
+let known = {};
+const LINK = '<a href="https://doi.org/10.1038/s41467-026-71552-3" target="_blank" rel="noopener">2026 study</a>';
+function questions() {
+  const v = verdict(), b = v.b, grow = b ? b.k === 'r' : !stats.forest_open_ha && stats.candidate_open_ha > 0, f = stats.forest_open_ha, o = E.options(stats, meta, params).find(x => x.id === 'vm0048');
+  const fall = o && params.effect > 0 ? o.gross / (params.effect / 100) / result.conservation.ef / o.ha * 100 : 0, be = b && b.money.breakEven, sold = b && params[b.k + 'Price'], n = meta.natural_regrowth.map(x => x.share * 100), low = Math.min(...meta.fire.starts.map(x => x.ratio));
+  const save = k => { if (!b || b.id !== 'vm0048' || v.s !== 'study') return ''; const w = E.worth(stats, meta, params, b.ha).each[k]; return w >= 1000 ? ` Knowing this first saves up to <b>${usdS(w)}</b> on average.` : ''; };
+  const range = be ? `In 2026, buyers paid ${price(E.ranges[b.k + 'Price'][0])} to ${price(E.ranges[b.k + 'Price'][2])}, depending on its rating.` : '';
+  const fire = meta.fire, false_ = 'The credits would not be real';
+  return { v, save, list: [
+    { k: 'Eligibility', q: grow ? 'Is there old pasture where forest can return?' : 'Does the land have forest that qualifies?', s: grow || f > 0 ? 'yes' : 'no', x: grow ? `${ha(stats.candidate_open_ha)} of pasture were once forest and have had no forest or clearing since 2016.` : f > 0 ? `${ha(f)} have stood for at least 10 years, outside protected, Indigenous and quilombola (Afro-Brazilian community) land.` : 'The maps show none that a project could use.', no: 'Look for other land' },
+    { k: 'Rights', q: 'Does everyone with rights to the land agree?', ask: 'rights', x: 'Maps do not show this. Get title documents, a legal opinion on who owns the carbon, and the signed consent of affected communities.', no: 'Others could contest the project' },
+    grow ? { k: 'Without the project', q: 'Would the pasture stay without trees?', s: 'care', x: `Only ${to(Math.min(...n), Math.max(...n), x => num(x, 1))}% of similar pasture became forest again on its own.`, no: 'It grows back anyway: no credits' }
+      : { k: 'Without the project', q: 'Would the forest be cleared?', s: fall > 0 ? 'care' : 'no', x: fall > 0 ? `About ${num(fall, fall < 10 ? 1 : 0)} of every 100 hectares at highest risk in ${params.cYears} years. Past forecasts were up to ${num(1 / low, 1)} times too high.` : 'The model expects no clearing here.', no: 'The forest is safe: no credits' },
+    grow ? { k: 'With the project', q: 'Will the cattle stay out of other forest?', ask: 'main', x: 'If forest is cleared for the moved cattle, that loss can cancel the credits. Ask the owners where the herd will go.', no: false_ }
+      : { k: 'With the project', q: 'Can the project stop the clearing, not just move it?', ask: 'main', x: `A ${LINK} found no reduction in 8 of 44 forest carbon projects. Find out who clears this forest and why.${save('effect')}`, no: false_ },
+    { k: 'Credits', q: 'How many credits are left to sell?', s: b ? 'yes' : 'no', word: b && `${short(two(b.net))} in ${params[b.k + 'Years']} years, under ${RULES[b.id][0]}`, x: b ? 'Each rulebook (methodology) subtracts different losses from the same land. Tap one to compare.' : 'No rulebook leaves credits to sell here.', no: 'Nothing to sell', body: b ? '<div id="rules-list"></div>' : '' },
+    { k: 'Money', q: 'Do sales cover the costs?', s: v.s !== 'study' ? 'no' : v.q.breakEven.p95 < sold ? 'yes' : 'care', x: be ? `One credit costs ${price(be)} and sells for ${price(sold)}. ${range}` : 'There are no credits to sell.', no: 'Do not pay for a study yet', body: b ? `<details id="raise"><summary>What would raise the return?</summary><div>${ways(stats, params)}</div></details>` : '' },
+    { k: 'Permanence', q: grow ? 'Will the new forest stay for decades?' : 'Can the project keep fire out?', ask: 'last', x: grow ? 'The Gold Standard crediting period runs 30 to 50 years. Ask for a signed commitment that covers it.' : `In 2015, fire reached ${num(fire.riskiest_2015 * 100)}% of the highest-risk forest in Paragominas. Ask for a fire plan with a crew and a budget.`, no: 'The carbon could go back to the air' }] };
+}
+const MARK = { yes: '<path d="M5 12.5 10 17.5 19 7"/>', care: '<path d="M12 5v9M12 18v.5"/>', no: '<path d="M6 6 18 18M18 6 6 18"/>', ask: '<path d="M8.5 9a3.5 3.5 0 1 1 5 3.2c-1 .5-1.5 1-1.5 2.3M12 18v.5"/>' };
+function tree() {
+  const { v, save, list } = questions(), b = v.b; list.forEach(x => { if (x.ask) x.s = known[x.ask] || 'ask'; });
+  const end = list.findIndex(x => x.s === 'no'), maps = end >= 0 && !list[end].ask, open = list.map((x, i) => x.s === 'ask' ? i + 1 : 0).filter(Boolean), and = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a.at(-1) : a[0];
+  $('tree-title').textContent = end >= 0 ? `The path stops at question ${end + 1} of 7` : 'Seven questions decide if a carbon project is worth it';
+  $('tree-say').textContent = 'Public maps and prices answer 1, 3, 5 and 6. You answer 2, 4 and 7. One “no” ends the path.';
+  const word = { yes: 'Yes', care: 'Yes, but uncertain', no: 'No', ask: 'Not known yet' };
+  const node = (x, i) => { const off = end >= 0 && i > end;
+    return `<li class="${off ? 'off' : x.s}${i === end ? ' end' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true">${off ? '' : MARK[x.s]}</svg><div class="node"><p class="stage">${x.k}</p><h3>${i + 1}. ${x.q}</h3>${off ? '<p>Not reached.</p>' : `<p class="ans">${x.s !== 'no' && x.word || word[x.s]}</p><p>${x.x}</p>${x.ask ? `<div class="reply" role="group" aria-label="${x.q}">${[['yes', 'Yes, with proof'], ['no', 'No'], ['', 'Not known yet']].map(([k, t]) => `<button type="button" data-ask="${x.ask}" data-say="${k}" aria-pressed="${(known[x.ask] || '') === k}">${t}</button>`).join('')}</div>` : ''}${x.body || ''}`}</div>${off ? '' : `<p class="exit"><b>If no</b>${x.no}</p>`}</li>`; };
+  let t, x;
+  if (maps) { t = b ? 'Decision: do not pay for a study of this land alone' : 'Decision: look for other land'; x = (b ? `<b>Join neighboring land.</b> Audits and fees cost about ${usdS(b.money.programCost)} for this plan. A larger project shares them. ` : '') + '<b>Check another area.</b> Forest in dark red on the clearing risk map yields the most credits per hectare.'; }
+  else if (end >= 0) { t = 'Decision: do not invest in this land'; x = `Question ${end + 1} has a “no”. ${list[end].no}.`; }
+  else if (open.length) { t = 'Decision: do not invest yet'; x = `${open.length > 1 ? `Questions ${and(open)} have` : `Question ${open[0]} has`} no answer yet. Tap an answer above to see where it leads.`; }
+  else { t = 'Decision: pay for a full project study'; x = b.k === 'c' ? `Start with two items. Buy the official clearing forecast from Verra, the program behind VM0048.${save('clearing')} Then measure the trees in field plots.` : 'Start with field plots of tree growth and a written price from a buyer.'; if (b.id === 'm002') x = 'Start with proof of where the beef and soy not produced here will come from, then measure the trees in field plots.'; }
+  $('tree').innerHTML = list.map(node).join('') + `<li class="goal ${maps || end >= 0 ? 'stop' : open.length ? 'hold' : 'go'}" aria-live="polite"><div class="node"><h3>${t}</h3><p>${x}</p></div></li>`; rulebooks();
 }
 
 /* The best return again, with one thing improved at a time */
@@ -264,7 +264,7 @@ function ways(st, p) {
 /* The result: one answer and three numbers */
 function answer() {
   const v = verdict(), { b, q } = v, t = total();
-  return `<p class="where">${esc(name)}, ${ha(t)}</p><p class="q">Can this land earn money from forest carbon credits?</p><h1 class="${v.s}">${v.t}</h1><p class="best">${v.x}</p>
+  return `<p class="where">${esc(name)}, ${ha(t)}</p><p class="q">Can this land earn money from forest carbon credits?</p><h2 class="${v.s}">${v.t}</h2><p class="best">${v.x}</p>
   ${b ? `<dl class="three"><div><dt>${b.k === 'c' ? 'Forest to protect' : 'Forest to regrow'}</dt><dd>${ha(b.ha)}<small>${b.k === 'c' ? b.part < .995 ? `The ${pct(b.part, 0)} most likely to be cleared. Safer forest costs money to guard and adds few credits.` : 'All the forest open to a project.' : `${params.enrolled}% of the pasture that was once forest.`}</small></dd></div>
   <div><dt>Credits to sell</dt><dd>${short(two(b.net))} in ${params[b.k + 'Years']} years<small>One credit is one metric ton of carbon dioxide kept out of the air. Companies buy credits to offset their emissions. Likely range: ${shortR(q.net)}.</small></dd></div>
   <div><dt>Money left</dt><dd class="${b.money.npv < 0 ? 'loss' : ''}">${usdS(b.money.npv)}<small>Sales minus the cost of ${b.k === 'c' ? 'protection' : 'planting'}, audits and fees, in today’s dollars.</small></dd></div></dl><p class="read">In 9 of 10 simulated cases, the money left falls on this bar.</p>${strip(q.npv, b.money.npv)}` : ''}
@@ -277,8 +277,13 @@ function fill(d) {
   if (d.dataset.deep === 'size') areaBars($('area-story'), stats, params);
   box.querySelectorAll('details').forEach((x, i) => { if (open[i]) x.open = true; });
 }
+/* The problem, in dollars, always for the municipality with the starting assumptions */
+function problem() {
+  const d = E.defaults, b = bestOf(meta.stats, d), all = E.plans(meta.stats, meta, d).at(-1).methods[0].money.npv, fixed = b.money.programCost - E.FEES.levy * b.net;
+  $('problem').innerHTML = `Audits and fees alone cost about <b>${usdS(fixed)}</b> in ${d.cYears} years. In Paragominas, Brazil, a project on all the open forest would lose about <b>${usdS(-all)}</b>. A project on the right ${pct(b.part, 0)} may pay. This free tool finds that forest and estimates the credits and the dollars, before you pay for a study.`;
+}
 function draw() {
-  $('result').innerHTML = answer(); checklist(); rulebooks(); nextSteps(); $('raise').lastElementChild.innerHTML = ways(stats, params); $('raise').hidden = !bestOf(stats, params);
+  $('result').innerHTML = answer(); tree();
   $('evidence-note').textContent = `Open a topic to see the calculations for ${whole() ? 'all of Paragominas' : 'your area'} or to change the assumptions.`;
   document.querySelectorAll('#deep > details[open]').forEach(fill);
 }
@@ -351,13 +356,13 @@ async function run(job) { busy(true); say('Reading the boundary in your browser'
 const handle = f => f && run(async () => analyze(await readFile(f), f.name.replace(/\.km[lz]$/i, '')));
 async function finish(s) {
   const px = s.pixels; if (!px) { say('The area is smaller than one 30 m map cell, so there is nothing to count. This does not mean it has no potential.', true); busy(false); return; }
-  stats = s; geometry = upload.geometry; cf = null; if (picked) map.removeLayer(picked);
+  stats = s; geometry = upload.geometry; cf = null; known = {}; if (picked) map.removeLayer(picked);
   picked = L.geoJSON(geometry, { style: { color: '#111', weight: 3, fillOpacity: 0 } }).addTo(map); map.fitBounds(picked.getBounds(), { padding: [24, 24] });
   $('reset').hidden = false; show('risk');
   const notes = []; if (upload.inside_ha / upload.sent_ha < .999) notes.push(`Only the ${pct(upload.inside_ha / upload.sent_ha, 0)} of your boundary inside Paragominas was counted.`); if (upload.duplicates) notes.push(`${upload.duplicates} duplicate ${upload.duplicates === 1 ? 'polygon was' : 'polygons were'} ignored.`); if (px * .09 < 100) notes.push('Areas under 100 hectares carry large relative error at 30 m.'); say(notes.length ? notes.join(' ') : '');
   compute(); if (table) await loadTable(); draw(); busy(false); $('result').focus({ preventScroll: innerWidth > 960 });
 }
-function reset() { request++; geometry = upload = cf = null; stats = meta.stats; name = 'Paragominas'; $('reset').hidden = true; show('risk'); $('file').value = ''; if (picked) { map.removeLayer(picked); picked = null; } map.fitBounds(outline.getBounds(), { padding: [10, 10] }); say(''); compute(); draw(); busy(false); }
+function reset() { request++; geometry = upload = cf = null; known = {}; stats = meta.stats; name = 'Paragominas'; $('reset').hidden = true; show('risk'); $('file').value = ''; if (picked) { map.removeLayer(picked); picked = null; } map.fitBounds(outline.getBounds(), { padding: [10, 10] }); say(''); compute(); draw(); busy(false); }
 
 /* Exports */
 const LIMITS = ['Screening with public maps. No credit is certified and no eligibility is confirmed.', 'The clearing rate is an independent model allocation, not the official VMD0055 allocation.', 'Methods are alternatives for the same land and must not be added.', 'No local survey has measured how much clearing or grazing moves elsewhere.', 'Land title, carbon rights, consent, biodiversity and overlap with registered projects are not checked.', 'Prices and costs are scenarios. Several cost items are missing.', 'No independent human review has taken place.'];
@@ -400,7 +405,7 @@ function methodsText() {
 async function init() {
   if (!window.Worker || !window.DecompressionStream) throw Error('This browser is too old for the analysis. Use a current version of Chrome, Edge, Firefox or Safari.');
   const r = await fetch('data/pilot.json'); if (!r.ok) throw Error('The municipal results did not load.'); meta = await r.json(); stats = meta.stats;
-  const q = await fetch('data/story.json'); if (!q.ok) throw Error('The municipal results did not load.'); story = await q.json(); compute();
+  const q = await fetch('data/story.json'); if (!q.ok) throw Error('The municipal results did not load.'); story = await q.json(); compute(); problem();
   map = L.map('map', { scrollWheelZoom: false, zoomSnap: .25 }); L.control.scale().addTo(map);
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(map);
   outline = L.geoJSON(meta.boundary, { style: { color: '#252A2D', weight: 1.5, fillOpacity: 0 } }).addTo(map); map.fitBounds(outline.getBounds(), { padding: [10, 10] });
@@ -414,7 +419,9 @@ async function init() {
   $('file').addEventListener('change', e => { const f = e.target.files[0]; handle(f); e.target.value = ''; }); const drop = $('drop');
   for (const t of ['dragover', 'drop']) addEventListener(t, e => e.preventDefault()); $('map').addEventListener('dragover', () => drop.classList.add('over')); for (const z of [drop, $('map')]) { z.addEventListener('dragover', () => drop.classList.add('over')); z.addEventListener('dragleave', () => drop.classList.remove('over')); z.addEventListener('drop', e => { drop.classList.remove('over'); handle(e.dataTransfer.files[0]); }); }
   $('sample').onclick = () => run(async () => analyze({ feature: turf.bboxPolygon([-47.8, -3.5, -47.52, -3.28]), found: 1, dropped: 0 }, 'Example area')); $('reset').onclick = reset;
-  $('rules-list').onclick = e => { const b = e.target.closest('[data-pick]'); if (!b) return; chosen = b.dataset.pick; rulebooks(); $('rules-list').querySelector(`[data-pick=${chosen}]`).focus({ preventScroll: true }); };
+  $('tree').onclick = e => { const r = e.target.closest('[data-pick]'), a = e.target.closest('[data-ask]');
+    if (r) { chosen = r.dataset.pick; rulebooks(); $('tree').querySelector(`[data-pick=${chosen}]`).focus({ preventScroll: true }); }
+    if (a) { known[a.dataset.ask] = a.dataset.say; const open = $('raise') && $('raise').open; tree(); if ($('raise')) $('raise').open = open; $('tree').querySelector(`[data-ask=${a.dataset.ask}][data-say="${a.dataset.say}"]`).focus({ preventScroll: true }); } };
   $('about').onclick = () => { $('methods-body').innerHTML = methodsText(); $('methods').showModal(); };
   let last = width(), timer; addEventListener('resize', () => { clearTimeout(timer); timer = setTimeout(() => { if (Math.abs(width() - last) > 12) { last = width(); draw(); } }, 150); });
   document.documentElement.dataset.ready = '1';
