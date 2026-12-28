@@ -161,6 +161,36 @@
     r.methods = r.methods.map(x => ({ ...x, range: sim[x.id], money: money('r', x.id, x.net, r.ha, p), maturity: x.id === 'isometric' && maturity('r', s) !== 'Insufficient evidence' ? 'Exploratory scenario' : maturity('r', s) }));
     return { parameters: p, conservation: c, restoration: r, certified_units: null, marketable_units: null };
   }
-  const api = { defaults, limits, ranges, labels, validate, compute, conservation, restoration, money, simulate, tornado, counterfactuals, synthetic, density, uncertainty, span, FEES, AUDIT, FIELD, PASTURE };
+  /* Return-seeking plan: protect the forest at highest modeled risk first and stop where the net present value peaks. */
+  function plans(s, m, p, factor = 1) {
+    const n = s.risk_bins_open, w = m.risk_pixel_share, out = []; let px = 0, share = 0;
+    if (!n) return out;
+    for (let i = n.length - 1; i >= 0; i--) {
+      if (!n[i]) continue; px += n[i]; share += n[i] * w[i] * factor;
+      const area = px * .09, c = conservation({ ...s, forest_open_ha: area, risk_share_open: share }, m, p);
+      out.push({ ha: area, part: 0, methods: c.methods.map(x => ({ ...x, money: money('c', x.id, x.net, area, p) })) });
+    }
+    out.forEach(o => { o.part = o.ha / (px * .09); });
+    return out;
+  }
+  /* Best return each rulebook can reach on this land */
+  function options(s, m, p, factor = 1) {
+    const all = plans(s, m, p, factor), top = k => all.reduce((a, o) => !a || o.methods[k].money.npv > a.methods[k].money.npv ? o : a, null), r = restoration(s, m, p);
+    const c = ['vm0048', 'm002'].map((id, k) => { const o = top(k); return o && { ...o.methods[k], k: 'c', ha: o.ha, part: o.part }; }).filter(Boolean);
+    return [...c, ...r.methods.map(x => ({ ...x, k: 'r', ha: r.ha, part: p.enrolled / 100, money: money('r', x.id, x.net, r.ha, p) }))];
+  }
+  /* Share of simulated cases in which a fixed VM0048 plan earns more than it costs; price varies too. */
+  function odds(s, m, p, area, n = 2000) {
+    const plan = plans(s, m, p).find(o => Math.abs(o.ha - area) < .05); if (!plan) return null;
+    const w = m.risk_pixel_share; let left = area / .09, share = 0; for (let i = 21; i >= 0 && left > .5; i--) { share += s.risk_bins_open[i] * w[i]; left -= s.risk_bins_open[i]; }
+    const st = { ...s, forest_open_ha: area, risk_share_open: share }, r = rng(20261228), q = m.quantity[p.source], a = [], bl = FIELD.burned / (m.stats.biomass_open_t_ha * CF), bh = FIELD.logged / (m.stats.biomass_open_t_ha * CF);
+    for (let i = 0; i < n; i++) {
+      const d = { ...p }; for (const k of ['effect', 'displaced', 'cPrice']) d[k] = tri(r(), ...span(k, p[k]));
+      const rate = tri(r(), q.low_ha_yr, q.mean_ha_yr, q.high_ha_yr) * q.share_on_ten_year_forest * share, x = conservation(st, m, d, { rate, biomass: tri(r(), bl, 1, bh) }).methods[0];
+      a.push(money('c', 'vm0048', x.net, area, d).npv);
+    }
+    a.sort((x, y) => x - y); return { p5: a[Math.floor(n * .05)], p50: a[n >> 1], p95: a[Math.floor(n * .95)], gain: a.filter(x => x > 0).length / n };
+  }
+  const api = { plans, options, odds, defaults, limits, ranges, labels, validate, compute, conservation, restoration, money, simulate, tornado, counterfactuals, synthetic, density, uncertainty, span, FEES, AUDIT, FIELD, PASTURE };
   root.CarbonWorth = api; if (typeof module !== 'undefined') module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
