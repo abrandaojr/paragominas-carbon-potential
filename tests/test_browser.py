@@ -75,7 +75,7 @@ with sync_playwright() as p:
     ok('no sign-in, password or key field', page.locator('input[type=password], input[type=email]').count() == 0)
     story = page.locator('main').evaluate('e => e.textContent')
     ok('story draws without broken values', not any(x in story for x in ('NaN', 'undefined', 'Infinity', 'null')))
-    ok('six numbered steps', page.locator('.count').count() == 6)
+    ok('seven numbered steps', page.locator('.count').count() == 7)
     page.wait_for_selector('#years[data-ready]')
     tale = json.loads((Path(__file__).resolve().parents[1] / 'outputs/site/dist/data/story.json').read_text())
     count = """() => { const c = document.getElementById('years'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] === 31 && d[i + 1] === 141) n++; return n * 9; }"""
@@ -126,9 +126,10 @@ with sync_playwright() as p:
         body = page.locator(f'[data-deep={k}]').evaluate('e => e.textContent')
         assert not any(x in body for x in ('NaN', 'undefined', 'Infinity')), k
     ok('all seven specialist sections open without broken values')
-    words = page.evaluate("() => ['.hero > div', '#forest .text', '#ways .text', '#price .text', '#forecast .text', '#verdict .say'].map(q => [q, [...document.querySelectorAll(q + (q.endsWith('say') ? '' : ' > p:not(.count):not(.go)'))].reduce((a, p) => a + p.innerText.trim().split(/\\s+/).length, 0)])")
+    words = page.evaluate("() => ['.hero > div', '#forest .text', '#ways .text', '#price .text', '#forecast .text', '#fire .text', '#verdict .text'].map(q => [q, [...document.querySelectorAll(q + ' > p:not(.count):not(.go)')].reduce((a, p) => a + p.innerText.trim().split(/\\s+/).length, 0)])")
     ok('each screen explains itself in 30 words or fewer', all(n <= 30 for _, n in words))
-    ok('every picture says how to read it', page.evaluate("() => ['#land-squares', '#area-story', '#rules-story', '#forecast-squares', '[data-deep=change]', '[data-deep=protect]', '[data-deep=restore]', '[data-deep=money]', '[data-deep=test]'].every(q => document.querySelector(q + ' .key b'))"))
+    ok('the last screen ranks what to find out first, in dollars', page.locator('#worth-bars b').count() == 6 and page.locator('#worth-bars b').first.inner_text().startswith('US$'))
+    ok('every picture says how to read it', page.evaluate("() => ['#land-squares', '#area-story', '#rules-story', '#forecast-squares', '#fire-squares', '[data-deep=change]', '[data-deep=protect]', '[data-deep=restore]', '[data-deep=money]', '[data-deep=test]'].every(q => document.querySelector(q + ' .key b'))"))
     ok('source agreement shows every cause found', page.locator('.causes li').count() == sum(v > 0 for v in META['stats']['agreement_ha']))
     for k in ('risk', 'screens', 'overlap', 'simple'):
         page.click(f'.chips [data-layer={k}]')

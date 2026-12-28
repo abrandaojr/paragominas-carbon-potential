@@ -69,7 +69,7 @@ def save(name, a):
     print(name, a.shape, a.dtype, flush=True)
 
 
-# Steps are independent and may run in separate processes: build_layers.py landcover | loss | prodes | tenure | biomass
+# Steps are independent and may run in separate processes: build_layers.py landcover | loss | prodes | tenure | biomass | roads
 STEP = sys.argv[1] if len(sys.argv) > 1 else 'all'
 
 if __name__ == '__main__':
@@ -135,3 +135,6 @@ if __name__ == '__main__':
             a = warp(p, np.nan, 'float32', Resampling.bilinear)
             agb = np.where(np.isnan(agb), a, agb)
         save('agb', agb.astype('float32'))
+    if STEP in ('all', 'roads'):
+        road = vector(S / 'imazon_roads/00_raw/2020-03-16/estradas_finais_16032020.shp')  # mapped here from 2001 to 2012
+        save('roads', rasterize(((q, 1) for q in road.geometry), out_shape=(h, w), transform=aff, dtype='uint8', fill=0, all_touched=True))

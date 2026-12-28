@@ -10,7 +10,7 @@ okr_status: proposed
 okr_due: 2027-03-31
 key_results:
   - Methods with their own published rules applied | 0 of 5 in the first prototype | 5 of 5, proposed
-  - Automated checks passed | 11 browser checks in the first prototype | 100 across accounting, data and browser, proposed
+  - Automated checks passed | 11 browser checks in the first prototype | 103 across accounting, data and browser, proposed
   - Baseline methods tested on areas without projects | 0 | 6, proposed
 studs:
   entry: README.md

@@ -117,15 +117,24 @@ stats = {'land_ha': [ha(land == i) if i else 0 for i in range(10)],
 lags = lag[both_ & mask]
 timing = {'same_year': round(float((lags == 0).mean()), 4), 'within_one_year': round(float((abs(lags) <= 1).mean()), 4), 'prodes_later_by_2_or_more': round(float((lags >= 2).mean()), 4), 'gfw_later_by_2_or_more': round(float((lags <= -2).mean()), 4)}
 # Quantity: ten-year mean, limited to the share of clearing that falls on ten-year forest
-dom = forest[25:35].all(0) & ~old & ~((prodes > 0) & (prodes <= 19)) & mask
+dom = forest[25:35].all(0) & ~old & ~((prodes > 0) & (prodes <= 19)) & (gfw != 19) & mask
 qty = {}
+tests = json.loads((P / 'outputs/backtests.json').read_text())
+worst = min(r['ratio'] for r in tests['quantity']['starts'])          # MapBiomas, 15 start years
+d10 = np.array([ha(prodes == y) for y in range(10, 26)])
+recent = d10[10:].mean() / d10[:10].mean()                              # PRODES: 2010-2019 average against 2020-2025
+assert worst < 1 < recent
 for n, a in (('prodes', prodes), ('gfw', gfw)):
     ann = np.array([ha(a == y) for y in range(16, 26)])
     six = [ann[i:i+6].mean() for i in range(5)]
     late = (a >= 20) & (a <= 25)
     q = ha(late & dom) / ha(late)
     qty[n] = {'mean_ha_yr': round(float(ann.mean()), 1), 'low_ha_yr': round(float(min(six)), 1), 'high_ha_yr': round(float(max(six)), 1),
-              'share_on_ten_year_forest': round(q, 4)}
+              'forecast_ha_yr': [round(float(ann.mean() * k), 1) for k in (worst, 1, recent)], 'share_on_ten_year_forest': round(q, 4)}
+top_all = tests['fire']['forest_standing_in_2025_riskiest_and_all']
+fire = {'riskiest_per_year': round(float(np.mean([v[0] for v in top_all.values()])), 5), 'all_per_year': round(float(np.mean([v[1] for v in top_all.values()])), 5),
+        'riskiest_2015': top_all['2015'][0], 'all_2015': top_all['2015'][1], 'years': [int(min(top_all)), int(max(top_all))], 'range_all': [min(v[1] for v in top_all.values()), max(v[1] for v in top_all.values())],
+        'forecast_ratio': [worst, round(float(recent), 3)], 'starts': tests['quantity']['starts']}
 fate = now[(prodes >= 16) & (prodes <= 22)]
 u, c = np.unique(fate, return_counts=True)
 fate = {int(k): round(float(v / c.sum()), 4) for k, v in zip(u, c)}
@@ -174,7 +183,7 @@ meta = {'municipality': 'Paragominas', 'state': 'Pará', 'ibge': '1505502', 'off
                  'biomass_width': cw, 'biomass_height': ch, 'biomass_factor': 3},
         'image_bounds': [[ll[1], ll[0]], [ll[3], ll[2]]], 'bounds': [round(x, 6) for x in geom.bounds],
         'boundary': {'type': 'Feature', 'properties': {'name': 'Paragominas'}, 'geometry': geo},
-        'stats': stats, 'risk_pixel_share': [float(f'{x:.6g}') for x in share], 'risk_pixel_share_draws': [[float(f'{x:.4g}') for x in d] for d in draws], 'risk_local_error': model['local_error'], 'source_timing': timing, 'risk_bins_pixels': model['bins']['pixels'], 'quantity': qty,
+        'stats': stats, 'risk_pixel_share': [float(f'{x:.6g}') for x in share], 'risk_pixel_share_draws': [[float(f'{x:.4g}') for x in d] for d in draws], 'risk_local_error': model['local_error'], 'fire': fire, 'source_timing': timing, 'risk_bins_pixels': model['bins']['pixels'], 'quantity': qty,
         'fate_of_clearing_2016_2022': fate, 'natural_regrowth': bench,
         'biomass_percentiles_t_ha': [round(float(x), 1) for x in bi], 'risk_test': {k: model[k] for k in ('windows', 'test', 'test_forest_ha', 'test_cleared_ha', 'predictors')},
         'colors': COLORS,

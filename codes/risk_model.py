@@ -20,12 +20,15 @@ M, SEED, WINDOW = 300, 20261228, 6
 NAMES = ['Distance to forest edge', 'Distance to clearing in the previous 5 years', 'Non-forest share within 1 km',
          'Non-forest share within 5 km', 'Clearing share within 5 km, previous 5 years',
          'Tree cover loss share within 1 km, previous 3 years', 'Forest age in the land cover record',
-         'Protected or Indigenous land', 'Rural settlement', 'Position east', 'Position north']
+         'Protected or Indigenous land', 'Rural settlement', 'Position east', 'Position north',
+         'Distance to a road mapped by 2012', 'Cropland share within 5 km', 'Old forest turned into farmland within 5 km, previous 5 years']
+FARM = [9, 14, 15, 18, 19, 20, 21, 24, 25, 30, 35, 39, 40, 41, 46, 47, 48, 62, 75]
 rng = np.random.default_rng(SEED)
 mask = np.load(L / 'mask.npy') > 0
 old = np.load(L / 'prodes_before2008.npy') > 0
 prodes, gfw, flags = (np.load(L / f'{n}.npy') for n in ('prodes', 'gfw', 'flags'))
 mb = np.load(L / 'mapbiomas.npy', mmap_mode='r')
+roads = distance_transform_edt(np.load(L / 'roads.npy') == 0).astype('float32') * .03  # Imazon roads, last mapped in 2012
 rows, cols = np.indices(mask.shape, dtype='float32')
 
 
@@ -43,12 +46,17 @@ def state(year):
         f = np.array(mb[i]) == 3
         age = np.where(f, age + 1, 0)
     ten = age >= 10
-    domain = forest & ten & ~cleared
+    # A PRODES year starts in August. Tree cover loss of the state year may be clearing that PRODES dates to the next
+    # year, so those cells are no longer standing forest and leave both the training and the test.
+    domain = forest & ten & ~cleared & (gfw != year - 2000)
     recent = (prodes > year - 2005) & (prodes <= year - 2000)
     loss = (gfw > year - 2003) & (gfw <= year - 2000)
     far = distance_transform_edt(~recent) * .03 if recent.any() else np.full(forest.shape, 99.)
     x = [distance_transform_edt(forest) * .03, far, share(~forest, 16), share(~forest, 83), share(recent, 83),
          share(loss, 16), age, (flags & 3) > 0, (flags & 8) > 0, cols / 1000, rows / 1000]
+    lc, before = np.array(mb[year - 1985]), np.array(mb[year - 1990]) == 3
+    crop, gone = np.isin(lc, [39, 20, 40, 62, 41, 19, 18]), before & np.isin(lc, FARM)
+    x += [roads, share(crop, 83), share(gone, 83)]
     return domain, [np.asarray(a, 'float32') for a in x]
 
 
@@ -180,10 +188,16 @@ if __name__ == '__main__':
     observed = isotonic(hit.sum(0) / hit.sum(), width)
     calibrated = (observed / np.bincount(tb, minlength=21))[tb] * truth.sum()
     local = [local_error(calibrated, truth, test, km) for km in (2.5, 5, 10, 20, 40)]
+    y1, best = prodes.ravel()[test].astype(int) - 20, pm >= np.quantile(pm, .9)   # does the ranking age?
+    by_year = np.stack([np.bincount(k[best & (y1 == j)], minlength=k.max() + 1) for j in range(6)]
+                       + [np.bincount(k[y1 == j], minlength=k.max() + 1) for j in range(6)], 1)
+    aged = []
     boot, gain, ratio, draws = {n: [] for n in h}, [], [], []
     for _ in range(DRAWS):
         w = np.bincount(rng.integers(0, len(hit), len(hit)), minlength=len(hit))
         now = {n: np.tensordot(w, a, 1) for n, a in h.items()}
+        c = w @ by_year
+        aged.append(np.r_[c[:6] / np.maximum(c[6:], 1), c[:2].sum() / max(c[6:8].sum(), 1), c[4:6].sum() / max(c[10:].sum(), 1)])
         for n, a in now.items():
             boot[n].append((auc(a), top_share(a)))
         gain.append(np.subtract(boot['ai_model'][-1], boot['edge_benchmark'][-1]))
@@ -193,6 +207,11 @@ if __name__ == '__main__':
     for n, v in boot.items():
         v = np.array(v)
         ev[n]['auc_95'], ev[n]['top_tenth_95'] = interval(v[:, 0]), interval(v[:, 1])
+    c = by_year.sum(0)
+    ev['aging'] = {'by_year': {str(2020 + j): [round(float(c[j] / c[6 + j]), 3), *interval(np.array(aged)[:, j]), round(float(c[6 + j]) * .09)] for j in range(6)},
+                   'years_1_2': [round(float(c[:2].sum() / c[6:8].sum()), 3), *interval(np.array(aged)[:, 6])],
+                   'years_5_6': [round(float(c[4:6].sum() / c[10:].sum()), 3), *interval(np.array(aged)[:, 7])],
+                   'drop_95': interval(np.array(aged)[:, 6] - np.array(aged)[:, 7])}
     ev['auc_gain_95'], ev['top_tenth_gain_95'] = interval(np.array(gain)[:, 0]), interval(np.array(gain)[:, 1])
     ev['observed_to_predicted'] = round(float(truth.sum() / pm.sum()), 2)
     ev['observed_to_predicted_95'] = interval(ratio, 2)

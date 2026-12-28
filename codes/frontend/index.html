@@ -2,7 +2,7 @@
 <html lang="en-US">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CarbonWorth AI | Forest carbon evidence for Paragominas, Brazil</title>
+<title>CarbonWorth AI | Forest carbon prospecting in Paragominas, Brazil</title>
 <meta name="description" content="Upload a KML or KMZ boundary in Paragominas, Brazil, and see the forest, the clearing record, the carbon under five crediting methods and the value in US dollars.">
 <meta name="theme-color" content="#173C34">
 <link rel="icon" type="image/png" href="icon.png">
@@ -26,7 +26,7 @@
   </section>
 
   <section class="chapter dark" id="forest"><div class="wrap split">
-    <div class="text"><p class="count">Step 1 of 6</p><h2 id="forest-title">Paragominas lost <span class="nb">one-fifth</span> of its forest in 40 years</h2><p id="forest-text"></p><p id="forest-now"></p></div>
+    <div class="text"><p class="count">Step 1 of 7</p><h2 id="forest-title">Paragominas lost <span class="nb">one-fifth</span> of its forest in 40 years</h2><p id="forest-text"></p><p id="forest-now"></p></div>
     <figure class="time"><canvas id="years" role="img" aria-label="Map of forest in Paragominas, one frame per year from 1985 to 2025"></canvas>
       <div class="clock"><output id="year" for="slider">1985</output><span id="year-ha"></span></div>
       <div class="play"><button id="play" type="button" aria-label="Play the years">Play</button><input id="slider" type="range" min="1985" max="2025" value="1985" aria-label="Year"></div>
@@ -34,7 +34,7 @@
   </div></section>
 
   <section class="chapter" id="ways"><div class="wrap split flip">
-    <div class="text"><p class="count">Step 2 of 6</p><h2>The land can earn carbon credits in two ways</h2><p>One credit is one metric ton of carbon dioxide. Companies buy credits to make up for their own emissions.</p></div>
+    <div class="text"><p class="count">Step 2 of 7</p><h2>The land can earn carbon credits in two ways</h2><p>One credit is one metric ton of carbon dioxide. Companies buy credits to make up for their own emissions.</p></div>
     <div id="land-squares"></div>
   </div></section>
 
@@ -46,25 +46,29 @@
   </div></section>
 
   <section class="chapter" id="price"><div class="wrap split">
-    <div class="text"><p class="count">Step 4 of 6</p><h2 id="price-title"></h2><p id="price-text"></p><details><summary>How could it earn more?</summary><div id="price-more"></div><p id="price-all"></p><p id="price-risk"></p></details></div>
+    <div class="text"><p class="count">Step 4 of 7</p><h2 id="price-title"></h2><p id="price-text"></p><details><summary>How could it earn more?</summary><div id="price-more"></div><p id="price-all"></p><p id="price-risk"></p></details></div>
     <div id="area-story"></div>
   </div></section>
 
   <section class="chapter pale" id="rules"><div class="wrap">
-    <p class="count">Step 5 of 6</p><h2>Change the rulebook, and the dollars change</h2>
+    <p class="count">Step 5 of 7</p><h2>Change the rulebook, and the dollars change</h2>
     <p class="say">A rulebook (methodology) decides how many tons can be sold. <b>Tap one.</b></p>
     <div id="rules-story"></div>
   </div></section>
 
   <section class="chapter" id="forecast"><div class="wrap split flip">
-    <div class="text"><p class="count">Step 6 of 6</p><h2 id="forecast-title"></h2><p id="forecast-text"></p><details><summary>What would that cost?</summary><p id="forecast-more"></p></details></div>
+    <div class="text"><p class="count">Step 6 of 7</p><h2 id="forecast-title"></h2><p id="forecast-text"></p><details><summary>What would that cost?</summary><p id="forecast-more"></p></details></div>
     <div id="forecast-squares"></div>
   </div></section>
 
-  <section class="chapter dark" id="verdict"><div class="wrap">
-    <h2>Confirm five things before you invest</h2>
-    <p class="say">Maps show where to look. Only a field study can answer these.</p>
-    <ol class="ask"><li><b>Land and carbon rights</b>Title documents and a legal opinion</li><li><b>Community consent</b>A signed record and a plan to share benefits</li><li><b>Field measurements</b>Trees measured on the ground</li><li><b>Official forecast</b>The clearing forecast approved for the project</li><li><b>Leakage plan</b>What stops cattle and clearing from moving next door</li></ol>
+  <section class="chapter pale" id="fire"><div class="wrap split">
+    <div class="text"><p class="count">Step 7 of 7</p><h2 id="fire-title"></h2><p id="fire-text"></p><details><summary>What does fire do to the credits?</summary><p id="fire-more"></p></details></div>
+    <div id="fire-squares"></div>
+  </div></section>
+
+  <section class="chapter dark" id="verdict"><div class="wrap split">
+    <div class="text"><h2 id="worth-title"></h2><p>Each bar is what you gain, on average, by knowing the answer before you invest.</p><details><summary>How is this calculated?</summary><p id="worth-more"></p></details><details><summary>Five things to ask the seller for</summary><ol class="ask"><li><b>Land and carbon rights</b>Title documents and a legal opinion</li><li><b>Community consent</b>A signed record and a plan to share benefits</li><li><b>Field measurements</b>Trees measured on the ground</li><li><b>Official forecast</b>The clearing forecast approved for the project</li><li><b>Leakage plan</b>What stops cattle and clearing from moving next door</li></ol></details></div>
+    <div class="bars" id="worth-bars"></div>
   </div></section>
 
   <section class="chapter" id="check"><div class="wrap">

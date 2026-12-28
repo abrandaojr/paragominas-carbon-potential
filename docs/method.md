@@ -16,7 +16,7 @@ MapBiomas Collection 11 has one map per year from 1985 to 2025.
 
 | Class | Rule |
 |---|---|
-| Forest standing at least 10 years | Forest in every year 2016–2025 and never mapped as cleared by PRODES |
+| Forest standing at least 10 years | Forest in every year 2016–2025 and never mapped as cleared by PRODES, with no tree cover loss recorded in 2025 |
 | Younger or recently disturbed forest | Forest in 2025 that fails the rule above |
 | Candidate pasture | Pasture in 2025, once forest, no forest or clearing in 2016–2025, and fewer than 5 years mapped as native grassland, savanna or wetland |
 | Other pasture | Forest in the last 10 years, or no forest record since 1985 |
@@ -48,21 +48,23 @@ Of the cells that MapBiomas still shows as forest, 64,907 hectares carry the dat
 
 ## Clearing risk model
 
-A gradient-boosted tree model learned from clearing in 2014–2019 and was tested on 2020–2025. A second fit on 2020–2025 gives the published risk map.
+A gradient-boosted tree model learned from clearing in 2014–2019 and was tested on 2020–2025. A second fit on 2020–2025 gives the published risk map. The 14 predictors include distance to roads (Imazon, mapped here from 2001 to 2012), cropland share and recent loss of old forest to farmland. PRODES years start in August, so cells with tree cover loss in the starting year leave both training and test: part of that clearing had already happened.
 
 95% intervals come from resampling 250 blocks of 10 km, 400 times.
 
 | Test, 2020–2025 | Model | Distance to forest edge only |
 |---|---:|---:|
-| Area under the curve | 0.777 (0.689–0.857) | 0.689 (0.614–0.760) |
-| Share of clearing in the riskiest tenth of the forest | 53.2% (40.8–66.4) | 26.9% (20.7–33.8) |
-| Correlation at 1 km | 0.217 | 0.103 |
+| Area under the curve | 0.791 (0.702–0.869) | 0.687 (0.610–0.760) |
+| Share of clearing in the riskiest tenth of the forest | 53.1% (40.0–66.2) | 27.2% (20.8–34.0) |
+| Correlation at 1 km | 0.220 | 0.102 |
 
-The model gains 0.054–0.124 in area under the curve over the edge rule. The model alone predicted 41% of the clearing that occurred; the observed amount was 2.45 times the prediction (1.69–3.33). The amount of clearing therefore comes from the 2016–2025 average, and the model only distributes it. This is not the official VMD0055 allocation, which Verra supplies on paid request.
+The model gains 0.063–0.143 in area under the curve over the edge rule. The model alone predicted 41% of the clearing that occurred; the observed amount was 2.47 times the prediction (1.75–3.30). The three new predictors raised the area under the curve from 0.777 to 0.788 and left the share in the riskiest tenth unchanged.
 
-The clearing assigned to each of the 21 risk groups is the share observed in the 2020–2025 test, smoothed so that it never falls as risk rises. An earlier release used the shares fitted by the final model, which put 63.6% of clearing in the riskiest tenth. The test found 53.2%, so that release overstated the return.
+The riskiest tenth held 66.8% of clearing in 2020–2021 and 46.1% in 2024–2025. The drop may be chance: its 95% interval runs from −1 to 43 points. The amount of clearing therefore comes from the 2016–2025 average, and the model only distributes it. This is not the official VMD0055 allocation, which Verra supplies on paid request.
 
-The map misses more in small areas. In test blocks of one size, the ratio of observed to expected clearing gives the local error. In blocks of 10 km, the middle of that distribution is 0.43 times the forecast and the top is 8 times. An uploaded area uses the block size closest to its own.
+The clearing assigned to each of the 21 risk groups is the share observed in the 2020–2025 test, smoothed so that it never falls as risk rises. An earlier release used the shares fitted by the final model, which put 63.6% of clearing in the riskiest tenth. The test found 53%, so that release overstated the return.
+
+The map misses more in small areas. In test blocks of one size, the ratio of observed to expected clearing gives the local error. In blocks of 10 km, clearing often differs from the forecast several times over. An uploaded area uses the block size closest to its own.
 
 ## Conservation
 
@@ -70,7 +72,7 @@ Expected clearing is the municipal average × share on ten-year forest × share 
 
 Emission per hectare = (biomass × 0.47 × 1.221 − pasture carbon) × 44/12. Biomass comes from the ESA Climate Change Initiative map for 2020. The municipal result is 456 tCO₂e per hectare.
 
-- **VM0048 with VMD0055.** Avoided emissions, minus an uncertainty deduction above 10%, minus clearing moved elsewhere, minus the buffer pool.
+- **VM0048 with VMD0055.** Avoided emissions, minus an uncertainty deduction above 10%, minus clearing moved elsewhere, minus the buffer pool. Clearing moved elsewhere is 43% of the clearing prevented. Villoria and others (2022) found that 43–50% of the deforestation avoided by soy commitments in Brazil moved within the country, and 53% for the Amazon Soy Moratorium. Guizar-Coutiño and others (2022) found no displacement within 10 km of 40 REDD+ projects. The simulated range is therefore 0 to 53%.
 - **Equitable Earth M002 v1.1.** Avoided emissions, minus 10% fixed leakage, minus market leakage at 90% on land that became pasture, crops or mining, minus uncertainty at the 40th percentile, minus a 20% buffer. In Paragominas, 88% of land cleared in 2016–2022 had one of those uses by 2025, so nothing remains.
 
 ## Restoration
@@ -85,16 +87,16 @@ ART TREES 3.0 credits countries, states and recognized Indigenous territories. A
 
 ## Stress test of REDD+ baselines
 
-The test asks what each published baseline method would have credited where no project existed. The municipality is split into 627 blocks of about 5 km. Each block acts as a project that did nothing. Baseline clearing above observed clearing is false credit.
+The test asks what each published baseline method would have credited where no project existed. The municipality is split into 624 blocks of about 5 km. Each block acts as a project that did nothing. Baseline clearing above observed clearing is false credit.
 
 | Method | Net error, start 2014 | False share of baseline | Net error, start 2020 | False share of baseline |
 |---|---:|---:|---:|---:|
-| Historical average | +161.2% (71 to 301) | 75% (68–82) | −25.3% (−48 to 8) | 57% (43–70) |
-| Linear trend | +2.0% (−46 to 69) | 77% (69–85) | −28.7% (−73 to 50) | 75% (47–88) |
-| Risk allocation | not run | not run | −59.4% (−67 to −47) | 55% (46–65) |
-| Matched pixels | −20.3% (−45 to 24) | 58% (50–67) | −18.2% (−33 to 4) | 56% (47–65) |
-| Synthetic control | −26.1% (−49 to 14) | 57% (49–67) | −16.4% (−35 to 13) | 64% (56–73) |
-| Difference in differences | +112.7% (36 to 231) | 73% (64–80) | −7.6% (−33 to 31) | 64% (55–74) |
+| Historical average | +161.0% (71 to 302) | 75% (68–82) | −25.0% (−48 to 8) | 57% (43–70) |
+| Linear trend | +2.1% (−46 to 70) | 77% (69–85) | −28.4% (−73 to 51) | 75% (47–88) |
+| Risk allocation | not run | not run | −60.5% (−68 to −48) | 56% (47–66) |
+| Matched pixels | −24.8% (−48 to 17) | 59% (51–68) | −18.4% (−34 to 4) | 56% (47–66) |
+| Synthetic control | −25.7% (−49 to 14) | 58% (49–67) | −15.8% (−34 to 13) | 64% (56–73) |
+| Difference in differences | +112.3% (36 to 231) | 72% (64–80) | −4.7% (−30 to 35) | 65% (56–74) |
 
 Values in parentheses are 95% intervals from 2,000 resamples of 207 blocks of 10 km. Clearly wrong in total: the historical average and difference in differences for 2014, and risk allocation for 2020. The other intervals include zero error.
 
@@ -112,16 +114,18 @@ The tool ranks open forest by modeled clearing risk and adds it in steps, from t
 
 | Municipality | Middle estimate | Likely range | Cases with a gain |
 |---|---:|---:|---:|
-| Highest-risk 2% (17,081 hectares), VM0048 | US$104,000 | −US$643,000 to US$1.17 million | 55% |
-| The same plan at US$3.56 per credit | −US$180,000 | −US$651,000 to US$455,000 | 29% |
-| The same plan at US$7.75 per credit | US$386,000 | −US$634,000 to US$1.81 million | 68% |
-| Displaced clearing at 10% | US$576,000 | −US$384,000 to US$1.42 million | 77% |
-| Displaced clearing at 40% | −US$630,000 | −US$741,000 to US$56,000 | 6% |
-| Protection at US$4.50 per hectare a year | US$287,000 | −US$460,000 to US$1.35 million | 67% |
-| Clearing 2.6 times lower than forecast | −US$349,000 | Not simulated | Not simulated |
-| All open forest (885,338 hectares), VM0048 | −US$23.4 million | −US$31.1 to −US$15.4 million | 0% |
+| Highest-risk 2% (18,243 hectares), VM0048 | US$73,000 | −US$710,000 to US$1.38 million | 64% |
+| The same plan at US$3.56 per credit | −US$212,000 | −US$710,000 to US$542,000 | 36% |
+| The same plan at US$7.75 per credit | US$357,000 | −US$710,000 to US$2.04 million | 77% |
+| No displaced clearing | US$1.05 million | −US$710,000 to US$2.34 million | 80% |
+| Displaced clearing at 53% | −US$153,000 | −US$710,000 to US$1.01 million | 48% |
+| Protection at US$4.50 per hectare a year | US$269,000 | −US$515,000 to US$1.57 million | 76% |
+| Clearing 2.6 times lower than forecast | −US$383,000 | Not simulated | Not simulated |
+| All open forest (880,030 hectares), VM0048 | −US$23.2 million | −US$30.4 to −US$14.7 million | 0% |
 
-The margin of the best plan is about US$6 per hectare over 6 years. Payments to owners or communities are not included and could erase it. An earlier release reported US$735,000 for a 5% plan. Two corrections explain the change: tested risk shares and costs in 2026 dollars.
+The base estimate uses the starting values. Half of the simulated cases do better than US$200,000, because the evidence on displaced clearing runs from 0 to 53% and the starting value is near the top.
+
+The margin of the best plan is about US$4 per hectare over 6 years. Payments to owners or communities are not included and could erase it. An earlier release reported US$735,000 for a 5% plan. Two corrections explain the change: tested risk shares and costs in 2026 dollars.
 
 Two limits matter most. The ranking comes from our risk model, not from the official Verra allocation. Protecting only the riskiest land may also push more clearing next door than the 20% assumed.
 
@@ -131,9 +135,9 @@ A likely range holds nine of ten of 2,000 simulated cases with a fixed seed. Eac
 
 | Input | Low, start, high |
 |---|---|
-| Project effect | 24, 47, 68% |
-| Clearing that moves elsewhere | 0, 20, 40%, assumption |
-| Municipal clearing, PRODES | 2,235, 2,927, 3,490 hectares a year, six-year means in 2016–2025 |
+| Project effect | No effect in 8 of 44 cases (Swinfield and others, 2026). Otherwise 24, 47, 68% divided by 36/44, so the average stays at 47% |
+| Prevented clearing that moves elsewhere | 0, 43, 53% |
+| Municipal clearing, PRODES | 1,118, 2,927, 3,677 hectares a year, from past forecast errors |
 | Clearing share of each risk group | 200 resampled sets from the 2020–2025 test |
 | Local error of the risk map | Uploaded areas only, from test blocks of similar size |
 | Forest carbon | 88.7 to 133.9 metric tons per hectare, field plots |
@@ -147,9 +151,32 @@ A likely range holds nine of ten of 2,000 simulated cases with a fixed seed. Eac
 
 Some numbers have no range. Forest, clearing and loss areas are counts of map cells, and no field sample covers this municipality. Audit costs and fees are fixed. Future policy, legal risk and costs not counted here are outside every range.
 
+## How wrong past forecasts were
+
+The tool uses the last ten years of clearing to forecast the next six. The same rule was applied from 15 start years, 2005 to 2019, to MapBiomas loss of forest at least ten years old. Observed clearing ranged from 38% to 105% of the forecast. The start years overlap, so they hold only a few independent periods. In PRODES, clearing in 2020–2025 was 126% of the 2010–2019 average. The simulation uses 0.38, 1 and 1.26.
+
+## Fire
+
+Burned area comes from MODIS MCD64A1 (500 m, 2001–2023; one month is missing in 2023). Fire reached 2.3% of the highest-risk 2% of forest in an average year, against 0.46% of all older forest standing in 2025. In 2015 the shares were 23.7% and 4.4%. A lidar study of the Arc of Deforestation found a loss of 13.9 ± 2.9 metric tons of carbon per hectare burned. The returns do not deduct this loss. Large cells mix forest with burned pasture, so the share in high-risk forest near pasture may be too high.
+
+## What is worth finding out first
+
+For each unknown, 12,000 simulated cases are sorted by its value and split into 20 groups. The result is the average gain from choosing to invest or not after knowing that value, minus the gain without it. This is the expected value of partial perfect information. A random input measures the noise and is subtracted.
+
+| Unknown | Value of knowing it first |
+|---|---:|
+| Whether the project can stop clearing | US$124,000 |
+| How much forest would fall without it | US$20,000 |
+| How much clearing moves elsewhere | US$14,000 |
+| Credit price | US$2,700 |
+| Carbon in the trees, protection cost | Close to zero |
+| All of them | US$150,000 |
+
+These values depend on the 8 in 44 chance of no effect, which comes from first-generation projects.
+
 ## Known limits
 
 - Undisturbed forest plots in Paragominas held 204.8 metric tons of carbon per hectare, about twice the map average used here. Forest carbon may be understated.
-- Displacement of clearing (20%) and grazing (10%) are assumptions. No local survey was found.
+- Displacement of clearing uses soy evidence for all of Brazil. Displacement of grazing (10%) is an assumption; Silva and Nunes (2025) report about 12% of the reforested area. No local survey was found.
 - Degradation is flagged through Global Forest Watch and is not credited.
 - Land title, carbon rights, consent, biodiversity and overlap with registered projects are not checked.
