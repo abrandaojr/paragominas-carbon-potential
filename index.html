@@ -11,78 +11,31 @@
 <script defer src="vendor/leaflet.js"></script><script defer src="engine.js"></script><script defer src="charts.js"></script><script defer src="app.js"></script>
 </head>
 <body>
-<a class="skip" href="#main">Skip to the story</a>
+<a class="skip" href="#main">Skip to the result</a>
 <header class="bar">
   <a class="brand" href="./" aria-label="CarbonWorth AI, start over"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#mark"/></svg><span>CarbonWorth <b>AI</b></span></a>
-  <nav aria-label="Page"><a class="wide" href="#evidence">For specialists</a><a class="button" href="#check">Check your area</a></nav>
-  <i id="progress" aria-hidden="true"></i>
+  <nav aria-label="Page"><a href="#evidence">For specialists</a></nav>
 </header>
 <svg width="0" height="0" class="defs" aria-hidden="true"><symbol id="mark" viewBox="0 0 64 64"><path d="M32 4 56.25 18V46L32 60 7.75 46V18Z" fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="round"/><path d="M18 42 28 31 36 37 43.5 25" fill="none" stroke="currentColor" stroke-width="3.4"/><g fill="currentColor"><circle cx="18" cy="42" r="4.2"/><circle cx="28" cy="31" r="4.2"/><circle cx="36" cy="37" r="4.2"/></g><circle cx="43.5" cy="25" r="5" fill="#B4500F"/></symbol></svg>
 <main id="main">
-  <section class="hero">
-    <picture><source media="(max-width:760px)" srcset="scene_small.jpg"><img src="scene.jpg" width="2400" height="1350" alt="Satellite view of dark green forest crossed by roads, with pale farm fields cut into it" fetchpriority="high"></picture>
-    <div><h1>How much can this forest earn?</h1><p class="no" id="hero-money">&nbsp;</p><p id="hero-how">Calculating the best return.</p><p class="go"><a class="button light" href="#forest">Show me how</a><a class="button ghost" href="#check">Check your own area</a></p></div>
-    <small>Paragominas, in the Brazilian Amazon, July 3, 2026. Contains modified Copernicus Sentinel data 2026.</small>
-  </section>
-
-  <section class="chapter dark" id="forest"><div class="wrap split">
-    <div class="text"><p class="count">Step 1 of 7</p><h2 id="forest-title">Paragominas lost <span class="nb">one-fifth</span> of its forest in 40 years</h2><p id="forest-text"></p><p id="forest-now"></p></div>
-    <figure class="time"><canvas id="years" role="img" aria-label="Map of forest in Paragominas, one frame per year from 1985 to 2025"></canvas>
-      <div class="clock"><output id="year" for="slider">1985</output><span id="year-ha"></span></div>
-      <div class="play"><button id="play" type="button" aria-label="Play the years">Play</button><input id="slider" type="range" min="1985" max="2025" value="1985" aria-label="Year"></div>
-      <figcaption><span><i style="background:#1f8d49"></i>Forest</span><span><i style="background:#edde8e"></i>Forest lost since 1985</span><span><i style="background:#3B5A53"></i>Other land</span><br>Paragominas is about as large as New Jersey. MapBiomas Collection 11, 1985–2025. Map counts, without a field-based error range.</figcaption></figure>
-  </div></section>
-
-  <section class="chapter" id="ways"><div class="wrap split flip">
-    <div class="text"><p class="count">Step 2 of 7</p><h2>The land can earn carbon credits in two ways</h2><p>One credit is one metric ton of carbon dioxide. Companies buy credits to make up for their own emissions.</p></div>
-    <div id="land-squares"></div>
-  </div></section>
-
-  <section class="chapter pale" id="tons"><div class="wrap">
-    <div class="walk">
-      <div class="stage"><p class="left"><b id="left">100</b><span id="left-label">tons protected</span></p><div class="squares" id="walk-squares" role="img" aria-label="One hundred squares, one for each ton"></div></div>
-      <div class="steps" id="walk-steps"></div>
-    </div>
-  </div></section>
-
-  <section class="chapter" id="price"><div class="wrap split">
-    <div class="text"><p class="count">Step 4 of 7</p><h2 id="price-title"></h2><p id="price-text"></p><details><summary>How could it earn more?</summary><div id="price-more"></div><p id="price-all"></p><p id="price-risk"></p></details></div>
-    <div id="area-story"></div>
-  </div></section>
-
-  <section class="chapter pale" id="rules"><div class="wrap">
-    <p class="count">Step 5 of 7</p><h2>Change the rulebook, and the dollars change</h2>
-    <p class="say">A rulebook (methodology) decides how many tons can be sold. <b>Tap one.</b></p>
-    <div id="rules-story"></div>
-  </div></section>
-
-  <section class="chapter" id="forecast"><div class="wrap split flip">
-    <div class="text"><p class="count">Step 6 of 7</p><h2 id="forecast-title"></h2><p id="forecast-text"></p><details><summary>What would that cost?</summary><p id="forecast-more"></p></details></div>
-    <div id="forecast-squares"></div>
-  </div></section>
-
-  <section class="chapter pale" id="fire"><div class="wrap split">
-    <div class="text"><p class="count">Step 7 of 7</p><h2 id="fire-title"></h2><p id="fire-text"></p><details><summary>What does fire do to the credits?</summary><p id="fire-more"></p></details></div>
-    <div id="fire-squares"></div>
-  </div></section>
-
-  <section class="chapter dark" id="verdict"><div class="wrap split">
-    <div class="text"><h2 id="worth-title"></h2><p>Each bar is what you gain, on average, by knowing the answer before you invest.</p><details><summary>How is this calculated?</summary><p id="worth-more"></p></details><details><summary>Five things to ask the seller for</summary><ol class="ask"><li><b>Land and carbon rights</b>Title documents and a legal opinion</li><li><b>Community consent</b>A signed record and a plan to share benefits</li><li><b>Field measurements</b>Trees measured on the ground</li><li><b>Official forecast</b>The clearing forecast approved for the project</li><li><b>Leakage plan</b>What stops cattle and clearing from moving next door</li></ol></details></div>
-    <div class="bars" id="worth-bars"></div>
-  </div></section>
-
-  <section class="chapter" id="check"><div class="wrap">
-    <h2>Check your own area</h2>
-    <p class="say">Use a boundary file (KML or KMZ) inside Paragominas. It stays on your device.</p>
-    <div class="area-actions"><label class="button" id="drop" for="file"><span>Choose a file</span><input id="file" type="file" accept=".kml,.kmz"></label><button id="sample" type="button">Try an example</button><button id="reset" type="button" hidden>Back to all of Paragominas</button></div>
-    <p id="status" role="status" aria-live="polite"></p>
-    <div class="tool">
-      <div><div class="chips" role="group" aria-label="Map layer"><button type="button" data-layer="simple">Land today</button><button type="button" data-layer="risk">Clearing risk</button><button type="button" data-layer="screens">Protected land</button><button type="button" data-layer="overlap">Satellites compared</button></div>
-        <div id="map" role="region" aria-label="Map of the selected area"></div><div id="legend"></div></div>
+  <section class="first" id="check"><div class="wrap">
+    <div class="lead">
       <div id="result" tabindex="-1" aria-live="polite"></div>
+      <div class="area-actions"><label class="button" id="drop" for="file"><span>Check your own land</span><input id="file" type="file" accept=".kml,.kmz"></label><button id="sample" type="button">Try an example</button><button id="reset" type="button" hidden>Back to all of Paragominas</button></div>
+      <p class="small">Use a boundary file (KML or KMZ) inside Paragominas. It stays on your device.</p>
+      <p id="status" role="status" aria-live="polite"></p>
     </div>
-    <div id="more-area" hidden><h3>How much forest to protect</h3><div id="area-pick"></div><h3>Which rulebook pays more</h3><div id="rules-pick"></div></div>
+    <div class="tool">
+      <div id="map" role="region" aria-label="Map of the selected area"></div><div id="legend"></div>
+      <div class="chips" role="group" aria-label="Map layer"><button type="button" data-layer="risk">Clearing risk</button><button type="button" data-layer="simple">Land today</button><button type="button" data-layer="screens">Protected land</button></div>
+    </div>
   </div></section>
+
+  <section class="chapter pale" id="checks"><div class="wrap"><h2 id="checks-title"></h2><ul id="checklist"></ul></div></section>
+
+  <section class="chapter" id="rules"><div class="wrap"><h2 id="rules-title"></h2><p class="say">A rulebook (methodology) decides how many tons can be sold. Tap one to see why.</p><div id="rules-list"></div><details id="raise"><summary>What would raise the return?</summary><div></div></details></div></section>
+
+  <section class="chapter dark" id="next"><div class="wrap"><h2>What to do next</h2><ol id="next-steps"></ol><p class="say" id="next-end"></p></div></section>
 
   <section class="chapter pale" id="evidence"><div class="wrap">
     <h2>For specialists</h2>
