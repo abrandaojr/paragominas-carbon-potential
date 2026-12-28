@@ -98,6 +98,22 @@ Sales are units × price. Prices start at the midpoint of the average for low- a
 
 Costs include protection at US$4.50 per hectare a year, restoration at US$608 per hectare, audits and published Verra fees. Land purchase, lost farm income, taxes, community payments, financing and the fees of the other programs are missing. True break-even prices are higher.
 
+## Plan with the highest return
+
+The tool ranks open forest by modeled clearing risk and adds it in steps, from the highest risk group down. At each step it computes the VM0048 volume, costs and net present value. It reports the step with the highest value and compares it with M002 and the three restoration methods.
+
+| Municipality, starting assumptions | Net present value |
+|---|---:|
+| Highest-risk 5% (43,346 hectares), VM0048 | US$735,000 |
+| The same plan at US$3.56 and US$7.75 per credit | US$86,000 and US$1.38 million |
+| The same plan with displaced clearing at 10% or 40% | US$1.81 million and −US$942,000 |
+| The same plan if clearing is 2.6 times lower than forecast | −US$300,000 |
+| All open forest (885,338 hectares), VM0048 | −US$13.9 million |
+
+In 2,000 simulated cases that vary effect, leakage, clearing rate, carbon stock and price, 71% gave a positive return. Nine of ten cases fell between −US$942,000 and US$2.89 million. The margin is about US$17 per hectare over 6 years. Payments to owners or communities are not included and could erase it.
+
+Two limits matter most. The ranking comes from our risk model, not from the official Verra allocation. Protecting only the riskiest land may also push more clearing next door than the 20% assumed.
+
 ## Uncertainty
 
 Each method has 2,000 simulated cases with a fixed seed. They vary project effect, leakage, clearing rate, carbon stock and growth. Map error, future policy and legal risk are outside the range.

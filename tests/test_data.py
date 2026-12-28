@@ -72,6 +72,7 @@ ok('municipal boundary through the upload path gives the municipal totals', max(
 for k in ('forest_open_ha', 'candidate_open_ha', 'risk_share_open', 'biomass_open_t_ha', 'authorized_clearing_ha', 'residual_ha'):
     assert abs(full[k] - s[k]) / max(s[k], 1e-9) < 2e-3, (k, full[k], s[k])
 assert max(abs(a - e) for a, e in zip(full['agreement_ha'], s['agreement_ha'])) < 1
+assert max(abs(a - e) for a, e in zip(full['risk_bins_open'], s['risk_bins_open'])) < 12
 ok('derived municipal values also match', True)
 json.dump({'checks': checks, 'passed': len(checks), 'run': '2026-12-28', 'independent_human_review': False}, open(P / 'outputs/data_quality.json', 'w'), indent=1)
 print(len(checks), 'data checks passed')

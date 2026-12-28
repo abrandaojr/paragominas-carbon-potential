@@ -93,12 +93,25 @@ with sync_playwright() as p:
         left.append(int(page.locator('#left').inner_text()))
     v = page.evaluate('() => { const m = E.compute(meta.stats, meta, E.defaults).conservation.methods[0]; return m.net / m.gross * 100; }')
     ok('the 100 tons shrink step by step to the VM0048 share', left[0] == 100 and left == sorted(left, reverse=True) and abs(left[-1] - v) < 1)
-    engine = page.evaluate('() => { const r = E.compute(meta.stats, meta, E.defaults); return Object.fromEntries([...r.conservation.methods, ...r.restoration.methods].map(m => [m.id, [m.net, m.gross]])); }')
-    for i, (net, gross) in engine.items():
+    best = page.evaluate('() => E.options(meta.stats, meta, E.defaults).map(o => [o.id, o.net > 0 ? usdS(o.money.npv) : "No sales", o.money.npv])')
+    for i, text, _ in best:
         page.click(f'#rules-story [data-pick={i}]')
-        assert abs(int(page.locator('#rules-story .huge').inner_text()) - net / gross * 100) < 1, i
+        assert page.locator('#rules-story .huge').inner_text() == text == page.locator(f'#rules-story [data-pick={i}] b').inner_text(), i
         assert page.locator('#rules-story [aria-checked=true]').count() == 1
-    ok('one tap on each of the five rulebooks shows its own share of credits')
+    ok('one tap on each of the five rulebooks shows its own return in dollars')
+    top = max(best, key=lambda b: b[2])
+    ok('the opening shows the highest return found', top[1] in page.locator('#hero-money').inner_text() and top[0] == 'vm0048')
+    returns = page.evaluate('() => E.plans(meta.stats, meta, E.defaults).map(o => o.methods[0].money.npv)')
+    ok('no other share of forest returns more', max(returns) == top[2])
+    for i in range(8):
+        page.click(f'#area-story [data-bar="{i}"]')
+    ok('tapping a bar shows the return for that share of forest', page.locator('#area-story .readout .huge').inner_text() == page.evaluate(f'() => usdS({returns[7]})'))
+    ok('bars are visible', page.evaluate("() => [...document.querySelectorAll('#area-story .plot i')].every(i => i.getBoundingClientRect().height > 1)"))
+    page.click('#rules-story [data-level="0"]')
+    low = page.locator('#rules-story .huge').inner_text()
+    page.click('#rules-story [data-level="2"]')
+    ok('the price switch changes the return', page.locator('#rules-story .huge').inner_text() != low)
+    page.click('#rules-story [data-level="1"]')
     page.click('#rules-story [data-pick=vm0048]')
     page.keyboard.press('ArrowDown')
     ok('arrow keys change the rulebook', page.locator('#rules-story [aria-checked=true]').get_attribute('data-pick') == 'm002')
@@ -131,6 +144,7 @@ with sync_playwright() as p:
     ok('land classes add up to the pixels counted', abs(sum(s['land_ha']) - s['pixels'] * .09) < .1)
     o = s['overlap_ha']
     ok('agreement causes add up to both sources', abs(sum(s['agreement_ha']) - (o['prodes'] + o['gfw'] - o['both'])) < .1)
+    ok('the area result names a best plan, ways to raise it and a plan chart', page.locator('.ways li').count() == 3 and page.locator('#area-pick [data-bar]').count() > 1 and 'US$' in page.locator('#result').inner_text())
     ok('the rulebook comparison follows the uploaded area', 'one' in page.locator('#rules-pick .cap').inner_text() and page.locator('#rules-pick [data-pick]').count() == 5 and page.locator('#rules-pick [aria-checked=true]').get_attribute('data-pick') == 'm002')
     upload('hole.kml', kml(poly(A, HOLE)))
     ok('a hole is removed from the count', abs(state()['pixels'] / one - .64) < .001)
@@ -214,7 +228,7 @@ with sync_playwright() as p:
     ready(phone)
     assert phone.evaluate('document.documentElement.scrollWidth') <= 390
     phone.click('#sample')
-    phone.wait_for_function("document.querySelector('.where')?.textContent.startsWith('Sample area')", timeout=60000)
+    phone.wait_for_function("document.querySelector('.where')?.textContent.startsWith('Example area')", timeout=60000)
     phone.evaluate("document.querySelectorAll('.deep').forEach(d => d.open = true)")
     phone.wait_for_timeout(1200)
     assert phone.evaluate('document.documentElement.scrollWidth') <= 390

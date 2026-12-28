@@ -29,7 +29,7 @@ function spansAt(rings, y) {
 function summarize(polygons, cellSize) {
   const g = meta.grid, { land, prodes, gfw, flags, risk, biomass, strata, overlap } = grids, PX = .09;
   const c = new Array(10).fill(0), pd = new Array(26).fill(0), gf = new Array(26).fill(0), ff = Array(6).fill(0), cf = Array(6).fill(0), ag = Array(11).fill(0), af = Array(6).fill(0), ab = Array(18).fill(0);
-  const sn = Array(193).fill(0), sk = Array(193).fill(0), cells = new Set(), share = meta.risk_pixel_share;
+  const sn = Array(193).fill(0), sk = Array(193).fill(0), cells = new Set(), rb = Array(22).fill(0), share = meta.risk_pixel_share;
   let pixels = 0, both = 0, wp = 0, wg = 0, gonly = 0, g16 = 0, fo = 0, co = 0, rs = 0, bs = 0, bn = 0, auth = 0, resid = 0, miss = 0, b08 = 0;
   const polys = polygons.map(p => p.map(r => r.map(q => project.forward([q[0], q[1]]))));
   let lo = Infinity, hi = -Infinity; for (const p of polys) for (const r of p) for (const q of r) { if (q[1] < lo) lo = q[1]; if (q[1] > hi) hi = q[1]; }
@@ -51,7 +51,7 @@ function summarize(polygons, cellSize) {
         for (let k = 0; k < 6; k++) if (F & (1 << k)) { af[k]++; if (v === 1) ff[k]++; if (v === 3) cf[k]++; }
         if (v === 1 || (P >= 8 && P <= 25)) { b08++; if (P >= 8 && P <= 25) ab[P - 8]++; cells.add(Math.floor(row / cellSize) * 1000 + Math.floor(col / cellSize)); }
         const t = strata[i]; if (t) { sn[t]++; if (P >= 20 && P <= 25) sk[t]++; }
-        if (v === 1 && !(F & 7)) { fo++; rs += share[risk[i]]; const q = biomass[Math.floor(row / 3) * g.biomass_width + Math.floor(col / 3)]; if (q) { bs += q * 2; bn++; } }
+        if (v === 1 && !(F & 7)) { fo++; rb[risk[i]]++; rs += share[risk[i]]; const q = biomass[Math.floor(row / 3) * g.biomass_width + Math.floor(col / 3)]; if (q) { bs += q * 2; bn++; } }
         if (v === 3 && !(F & 39)) co++;
       }
       next = Math.max(next, end + 1);
@@ -60,7 +60,7 @@ function summarize(polygons, cellSize) {
   const annual = {}; for (let y = 2001; y <= 2025; y++) annual[y] = { prodes_ha: y >= 2008 ? pd[y - 2000] * PX : null, gfw_ha: gf[y - 2000] * PX };
   const h = a => a.map(x => x * PX);
   return { land_ha: h(c), annual, overlap_ha: { prodes: wp * PX, gfw: wg * PX, both: both * PX, gfw_only_still_forest: gonly * PX, gfw_only_2016_still_forest: g16 * PX }, agreement_ha: h(ag), forest_flags_ha: h(ff), candidate_flags_ha: h(cf), flags_ha: h(af),
-    forest_open_ha: fo * PX, candidate_open_ha: co * PX, risk_share_open: rs, biomass_open_t_ha: bn ? bs / bn : 0, authorized_clearing_ha: auth * PX, residual_ha: resid * PX, gfw_missing_ha: miss * PX, pixels,
+    forest_open_ha: fo * PX, candidate_open_ha: co * PX, risk_share_open: rs, risk_bins_open: rb, biomass_open_t_ha: bn ? bs / bn : 0, authorized_clearing_ha: auth * PX, residual_ha: resid * PX, gfw_missing_ha: miss * PX, pixels,
     forest_2008_ha: b08 * PX, annual_base: h(ab), strata_n: sn, strata_k: sk, cells: [...cells] };
 }
 onmessage = async ({ data }) => {

@@ -105,7 +105,7 @@ stats = {'land_ha': [ha(land == i) if i else 0 for i in range(10)],
          'agreement_ha': [ha(overlap == i) if i else 0 for i in range(11)],
          'forest_flags_ha': fl(land == 1), 'candidate_flags_ha': fl(land == 3), 'flags_ha': fl(mask),
          'forest_open_ha': ha(fo), 'candidate_open_ha': ha((land == 3) & CLEAN),
-         'risk_share_open': float(share[risk[fo]].sum()),
+         'risk_share_open': float(share[risk[fo]].sum()), 'risk_bins_open': np.bincount(risk[fo], minlength=22).astype(int).tolist(),
          'biomass_open_t_ha': round(float(bio[fo & (bio > 0)].mean()), 2),
          'authorized_clearing_ha': ha(win(prodes) & authorized), 'residual_ha': ha(residual & mask), 'gfw_missing_ha': ha((gfw == 255) & mask),
          'pixels': int(mask.sum())}
