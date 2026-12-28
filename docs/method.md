@@ -4,7 +4,23 @@ CarbonWorth AI supports one decision: whether to pay for a project study. It doe
 
 ## Area accounting
 
-Every area is a count of 30 m cells in the equal-area grid BR_BDC_2, at 0.09 hectare per cell. A cell counts when its center is inside the boundary. Uploaded polygons are joined, so overlaps count once and holes are left out. Land outside Paragominas is not analyzed. A result with no cell is reported as "nothing to count", never as zero potential.
+Every area is a count of 30 m cells in the equal-area grid BR_BDC_2, at 0.09 hectare per cell. A cell counts when its center is inside the boundary. Uploaded polygons are joined, so overlaps count once and holes are left out. Land outside Paragominas uses the method in the next section. A result with no cell is reported as "nothing to count", never as zero potential.
+
+## Land outside the Paragominas case
+
+The method covers land between 30°N and 30°S, up to 0.6° tall and 1.5° wide. The browser reads the rows it needs from the Hansen GFC-2025 v1.13 files, for the land and the 5 km around it.
+
+1. **Forest.** Tree cover of at least 30% in 2000 and no loss through 2025. Where the map of humid tropical primary forest in 2001 (Turubanova and others, 2018) covers the land, only that forest counts.
+2. **Loss rate.** Forest is split by distance to clearing of the previous five years: up to 120 m, 330 m, 1 km, 3 km, and farther. The yearly loss of each class is measured for 2016–2020 and for 2021–2025. The forecast is the average, and each simulated case draws one of three sets: the first period, the average or the second.
+3. **Cause.** Only the share of nearby loss caused by farms, mining, shifting farming or towns counts as clearing (World Resources Institute and Google DeepMind, v1.3, 1 km).
+4. **Cut to the government record.** The rate is multiplied by 0.52, range 0.20 to 0.92. Without a primary forest map the values are 0.33, 0.10 and 0.92.
+5. **Forecast error.** 0.38 to 1.26 times, from the case.
+6. **Biomass.** ESA Climate Change Initiative v6.0, 2020, average of forested cells within 0.1°, with the error of the map at 90%.
+7. **Regrowth.** Median and range by continent for secondary forest up to 20 years old (Requena Suarez and others, 2019): 3.1 metric tons of biomass per hectare a year in the Americas, 2.9 in Africa and 2.1 in Asia. Land that lost its forest in 2001–2015 counts, multiplied by the share of nearby loss caused by farms.
+
+`codes/world_check.py` measured 13 squares of about 0.2° in Paragominas both ways, for 2016–2025. PRODES mapped 0.52 times the clearing of steps 1 to 3 in all squares together. The median square was 0.20 and nine in ten were below 0.92. Before the primary forest map was added, the total was 0.33. Forest area agreed (median ratio 0.99) and biomass was 15% lower. These squares are all in one municipality, and PRODES leaves out clearing under 6.25 hectares, so the cut may be too large where small farms clear the forest.
+
+Protected land, Indigenous land, soil carbon and peat are not checked outside the case. Costs, prices, project effect and displaced clearing are the same everywhere.
 
 ## Forest from 1985 to 2025
 
@@ -154,6 +170,20 @@ A likely range holds nine of ten of 2,000 simulated cases with a fixed seed. Eac
 | Restoration cost | 191, 608, 1,024 US dollars per hectare |
 
 Some numbers have no range. Forest, clearing and loss areas are counts of map cells, and no field sample covers this municipality. Audit costs and fees are fixed. Future policy, legal risk and costs not counted here are outside every range.
+
+## Choices by degree
+
+Each of 10,000 cases draws five choices evenly over their ranges, and every unknown from the table above. The choices are the forest included (five steps of the plan search, from the riskiest forest outward), the credit price that follows its rating (the range above), displaced clearing (0 to 53%) or displaced farming (0 to 25%), the reserve (12%, the Verra minimum, to 60%, the risk rating at which Verra rejects a project) and the share of sales paid to communities (0 to 50%, an assumption). The page ranks each choice by the gap between its best and worst fifth, in average net present value.
+
+| Choice, Paragominas case | Range | Gap in average result |
+|---|---|---:|
+| Forest in the project | 9,118 to 134,844 hectares | US$2.6 million |
+| Clearing that moves elsewhere | 0 to 53% | US$1.0 million |
+| Reserve | 12 to 60% | US$990,000 |
+| Price by rating | US$3.56 to US$7.75 | US$700,000 |
+| Sales shared with communities | 0 to 50% | US$440,000 |
+
+Only 2 in 10 of these cases gain, because most mixes include too much forest. The cost of reaching a better rating or less displacement is not counted.
 
 ## How wrong past forecasts were
 

@@ -21,7 +21,7 @@ for source in (P/'inputs/vendor').iterdir():
     target=OUT/'vendor'/source.name
     if not target.exists():os.link(source,target)
 # Stamp file addresses with a version made from their content. The page is a copy, so the source stays unstamped.
-parts=[OUT/n for n in ('app.js','engine.js','charts.js','worker.js','style.css','identity.css')]+sorted((OUT/'data').glob('*.json'))+sorted((OUT/'data').glob('*.png'))
+parts=[OUT/n for n in ('app.js','engine.js','charts.js','worker.js','world.js','style.css','identity.css')]+sorted((OUT/'data').glob('*.json'))+[OUT/'data/world.bin.gz',OUT/'data/primary/tiles.json']+sorted((OUT/'data').glob('*.png'))
 version=hashlib.sha256(b''.join(p.read_bytes() for p in parts)).hexdigest()[:10]
 page=re.sub(r'(src|href)="((?:app|engine|charts)\.js|(?:style|identity)\.css)"',rf'\1="\2?v={version}"',(P/'codes/frontend/index.html').read_text())
 assert page.count('?v=')==5

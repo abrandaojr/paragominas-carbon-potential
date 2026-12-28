@@ -14,6 +14,9 @@ The ready-to-serve pilot includes derived public territorial data and third-part
 - Embargoes and clearing permits, IBAMA. https://dadosabertos.ibama.gov.br/ .
 - Burned area MCD64A1 v6.1, NASA, open data. https://doi.org/10.5067/MODIS/MCD64A1.061 .
 - Roads, Imazon, file of March 16, 2020. Used to train the model; the road map itself is not published here.
+- Causes of forest loss 2001–2025, 1 km, v1.3, World Resources Institute and Google DeepMind, CC BY 4.0. Averaged to 0.1°. https://doi.org/10.1088/1748-9326/add606 .
+- Primary humid tropical forest, 2001, University of Maryland GLAD. Resampled to 0.001°. Turubanova and others, 2018. https://doi.org/10.1088/1748-9326/aacd1c .
+- The browser reads tree cover and loss outside Paragominas from the Hansen server at runtime.
 - OpenStreetMap background tiles are requested at runtime. Attribution is displayed on the map. Source terms: https://www.openstreetmap.org/copyright .
 
 ## Software and font

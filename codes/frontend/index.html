@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CarbonWorth AI | Find out if forest carbon can pay before you invest</title>
-<meta name="description" content="Upload a KML or KMZ boundary in Paragominas, Brazil, and see the forest, the clearing record, the carbon under five crediting methods and the value in US dollars.">
-<meta property="og:title" content="Protecting the wrong forest for carbon credits loses money"><meta property="og:description" content="Find out which forest can pay before you invest. Free check for any area in Paragominas, Brazil: forest to protect, credits to sell and money left after costs."><meta property="og:type" content="website"><meta property="og:url" content="https://abrandaojr.github.io/paragominas-carbon-potential/"><meta property="og:image" content="https://abrandaojr.github.io/paragominas-carbon-potential/icon.png"><meta name="twitter:card" content="summary">
+<meta name="description" content="Draw any land in the tropics and answer seven questions: is there forest at risk, how many carbon credits could it sell, and what is left after costs, in US dollars.">
+<meta property="og:title" content="Protecting the wrong forest for carbon credits loses money"><meta property="og:description" content="Find out which forest can pay before you invest. Seven questions about any land in the tropics: forest to protect, credits to sell and money left after costs."><meta property="og:type" content="website"><meta property="og:url" content="https://abrandaojr.github.io/paragominas-carbon-potential/"><meta property="og:image" content="https://abrandaojr.github.io/paragominas-carbon-potential/icon.png"><meta name="twitter:card" content="summary">
 <meta name="theme-color" content="#173C34">
 <link rel="icon" type="image/png" href="icon.png">
 <link rel="preload" href="vendor/sourcesans3-semibold.ttf" as="font" type="font/ttf" crossorigin>
@@ -17,20 +17,21 @@
   <a class="brand" href="./" aria-label="CarbonWorth AI, start over"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#mark"/></svg><span>CarbonWorth <b>AI</b></span></a>
   <nav aria-label="Page"><a href="#evidence">For specialists</a></nav>
 </header>
-<svg width="0" height="0" class="defs" aria-hidden="true"><symbol id="mark" viewBox="0 0 64 64"><path d="M32 4 56.25 18V46L32 60 7.75 46V18Z" fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="round"/><path d="M18 42 28 31 36 37 43.5 25" fill="none" stroke="currentColor" stroke-width="3.4"/><g fill="currentColor"><circle cx="18" cy="42" r="4.2"/><circle cx="28" cy="31" r="4.2"/><circle cx="36" cy="37" r="4.2"/></g><circle cx="43.5" cy="25" r="5" fill="#B4500F"/></symbol></svg>
+<svg width="0" height="0" class="defs" aria-hidden="true"><symbol id="mark" viewBox="0 0 64 64"><path d="M32 4 56.25 18V46L32 60 7.75 46V18Z" fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="round"/><path d="M9.5 43Q21 37.500 32 42T54.500 41V45L32 57.800 9.500 45Z" fill="#B4500F" opacity=".9"/><path d="M18 36 28 26.500 36 32 43.5 20" fill="none" stroke="currentColor" stroke-width="3.4"/><g fill="currentColor"><circle cx="18" cy="36" r="4"/><circle cx="28" cy="26.500" r="4"/><circle cx="36" cy="32" r="4"/><circle cx="43.5" cy="20" r="4.800"/></g></symbol></svg>
 <main id="main">
   <section class="problem dark"><div class="wrap"><h1>Protecting the wrong forest for carbon credits loses money</h1><p id="problem"></p></div></section>
 
   <section class="first" id="check"><div class="wrap">
     <div class="lead">
       <div id="result" tabindex="-1" aria-live="polite"></div>
-      <div class="area-actions"><label class="button" id="drop" for="file"><span>Check your own land</span><input id="file" type="file" accept=".kml,.kmz"></label><button id="sample" type="button">Try an example</button><button id="reset" type="button" hidden>Back to all of Paragominas</button></div>
-      <p class="small">Draw the land in Google Earth and save it as a KML or KMZ file. This version covers only Paragominas, Brazil. The file stays on your device.</p>
+      <div class="area-actions"><button class="button" id="draw" type="button">Draw on the map</button><label class="button second" id="drop" for="file"><span>Open a file</span><input id="file" type="file" accept=".kml,.kmz"></label><button id="case" type="button">See a case: Paragominas, Brazil</button><button id="reset" type="button" hidden>Start over</button></div>
+      <p class="small">Files can be KML or KMZ, the formats Google Earth saves. Your boundary stays on your device. The map servers see only which region you open.</p>
       <p id="status" role="status" aria-live="polite"></p>
     </div>
     <div class="tool">
+      <div id="sketch" hidden><p id="sketch-say" role="status"></p><button class="button" id="finish" type="button">Finish</button><button id="undo" type="button">Undo</button><button id="cancel" type="button">Cancel</button></div>
       <div id="map" role="region" aria-label="Map of the selected area"></div><div id="legend"></div>
-      <div class="chips" role="group" aria-label="Map layer"><button type="button" data-layer="risk">Clearing risk</button><button type="button" data-layer="simple">Land today</button><button type="button" data-layer="screens">Protected land</button></div>
+      <div class="chips" id="chips" role="group" aria-label="Map layer"></div>
     </div>
   </div></section>
 

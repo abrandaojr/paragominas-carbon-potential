@@ -57,6 +57,8 @@ The work was checked from nine simulated points of view: visual storytelling, te
 | Send the buyer to measure carbon first | Test first whether the project can stop clearing | Value of information: US$124,000 against close to zero |
 | Say that no baseline method was right in both periods | Removed | The 95% intervals of matched pixels and synthetic control include zero error in both |
 | Explain every number on each step | One picture, one number and 30 words or fewer; the rest opens with a tap | The owner noted that readers leave in seconds |
+| Keep the tool for Paragominas only | Any land in the tropics; Paragominas is the case | The owner asked for a general tool |
+| Use tree cover loss as clearing outside Brazil | Primary forest only, clearing causes only, then a cut to 0.52 | Loss was about three times the PRODES clearing before the primary forest map and twice after it |
 | Seven-step story before the area check | One-page feasibility note, the same for any area | The owner found the story too complex. Project developers screen a site by eligibility, volume, return, risk and next step |
 | List the checks side by side | Seven questions in the order a project developer screens a site; one "no" ends the path | The owner asked for a decision tree led by questions |
 | Trust one critique of REDD+ | Several methods and the published reply are shown | Baseline errors change sign between 2014 and 2020 |
@@ -65,23 +67,25 @@ The work was checked from nine simulated points of view: visual storytelling, te
 
 | Test | Result |
 |---|---|
-| Accounting rules, `tests/test_engine.js` | 26 of 26 passed |
+| Accounting rules, `tests/test_engine.js` | 31 of 31 passed |
 | Data, `tests/test_data.py` | 16 of 16 passed |
-| Browser, `tests/test_browser.py` | 67 of 67 passed, locally and on the public site |
+| Browser, `tests/test_browser.py` | 80 of 80 passed, locally and on the public site |
+| Method for other land against the case, 13 squares, `codes/world_check.py` | PRODES mapped 0.52 of the clearing; the forecast is cut by that ratio |
+| Hansen reader in the browser against Rasterio, areas in Peru, Congo, Borneo and Brazil | Same forest and loss hectares |
 | Grid area against the official area | 1,934,255.3 and 1,934,256.5 hectares |
 | PRODES cells against exact polygons, by year | Largest gap 0.338% |
 | 15 clipped areas against an independent program (Rasterio) | No gap |
 | The same areas against exact geometry | Largest gap 0.806% |
 | Municipal boundary uploaded as a file against the municipal totals | Largest gap 0.36 hectare in any class |
 
-The browser test covers holes, duplicates, overlaps, KMZ, small polygons and 14 rejected files: outside the municipality, below one cell, crossed lines, open ring, invalid coordinates, no polygon, broken file, external entity, broken KMZ, several KML files, other format, over 20,000 points, over 10 MB, and KMZ over 25 MB expanded. It also covers assumptions, exports, network requests, arrow keys, a 390-pixel phone width and twelve more analyses in a row.
+The browser test covers holes, duplicates, overlaps, KMZ, small polygons and 15 rejected files: outside the tropics, too large, below one cell, crossed lines, open ring, invalid coordinates, no polygon, broken file, external entity, broken KMZ, several KML files, other format, over 20,000 points, over 10 MB, and KMZ over 25 MB expanded. It also covers land in Central Africa, land drawn on the map, the choice of path, the sliders, assumptions, exports, network requests, arrow keys, a 390-pixel phone width and twelve more analyses in a row.
 
-Not tested: screen readers, Safari, a physical phone, field accuracy of the maps, and use by real buyers.
+Not tested: the forecast in any country other than Brazil, screen readers, Safari, a physical phone, field accuracy of the maps, and use by real buyers.
 
 ## Status of each part
 
 **Implemented and tested**
-- Municipal and uploaded-area analysis in the browser
+- Analysis in the browser of any land in the tropics, by drawing or by file, with Paragominas as the detailed case
 - Land classes, legal screens, and PRODES and Global Forest Watch agreement with causes
 - Comparison of the five methodologies on the same land, for the municipality and for an uploaded area
 - One-page screening note with a verdict, for the municipality and for an uploaded area
@@ -93,6 +97,8 @@ Not tested: screen readers, Safari, a physical phone, field accuracy of the maps
 
 **Exploratory scenario**
 - VM0048 (independent risk map in place of the official one), M002 and Isometric
+- Clearing forecast for land outside Paragominas
+- Monte Carlo on five choices by degree
 - Stress test, prices, costs and simulated ranges
 
 **Needs data or outside validation**

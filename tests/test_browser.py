@@ -50,13 +50,21 @@ with sync_playwright() as p:
     browser = p.firefox.launch()
     ctx = browser.new_context(viewport={'width': 1280, 'height': 800}, accept_downloads=True)   # no cookies, no account
     page = ctx.new_page()
+    page.set_default_timeout(12000)
     errors, sent = [], []
     page.on('pageerror', lambda e: errors.append(str(e)))
     page.on('request', lambda r: sent.append((r.method, r.url, r.post_data)))
 
+    def landing(pg):
+        global landed
+        landed = pg.evaluate("() => ({ q: [...document.querySelectorAll('#tree > li h3')].map(h => h.textContent), off: document.querySelectorAll('#tree > li.off').length, title: document.querySelector('#result').innerText, town: document.querySelector('#problem').innerText })")
+
     def ready(pg):
         pg.goto(URL)
         pg.wait_for_selector('html[data-ready]', timeout=60000)
+        landing(pg)
+        pg.click('#case')
+        pg.wait_for_selector('#tree .goal')
 
     def upload(name, data):
         page.set_input_files('#file', {'name': name, 'mimeType': 'application/octet-stream', 'buffer': data})
@@ -72,6 +80,7 @@ with sync_playwright() as p:
     ready(page)
     first = [u for _, u, _ in sent if '.bin.gz' in u]
     ok('page opens without an account and loads no analysis grid at first', not first)
+    ok('the page starts with no land chosen and shows the seven questions', len(landed['q']) == 7 and landed['off'] == 7 and 'anywhere in the tropics' in landed['title'] and 'Paragominas' not in landed['town'])
     ok('no sign-in, password or key field', page.locator('input[type=password], input[type=email]').count() == 0)
     own = [u for _, u, _ in sent if u.startswith(URL) and u.split('?')[0].endswith(('app.js', 'engine.js', 'charts.js', 'worker.js', 'style.css', 'identity.css', '.json')) ]
     ok('every page file carries the same version, so old and new files never mix', len(own) >= 8 and len({u.partition('?v=')[2] for u in own}) == 1 and '?v=' in own[0])
@@ -102,10 +111,29 @@ with sync_playwright() as p:
     ok('the page says what it answers, what a credit is and how to make the file', all(x in page.locator('#check').inner_text() for x in ('Can this land earn money from forest carbon credits?', 'One credit is one metric ton', 'Google Earth')))
     ok('question 4 gives the value of the answer in dollars', 'US$' in page.locator('#tree > li').nth(3).inner_text())
     best = page.evaluate('() => E.options(meta.stats, meta, E.defaults).map(o => [o.id, o.net > 0 ? usdS(o.money.npv) : "No credits", o.money.npv])')
-    for i, text, _ in best:
-        page.click(f'[data-pick={i}]')
-        assert page.locator(f'[data-pick={i}] b').inner_text() == text, i
-        assert page.locator('.rule [aria-expanded=true]').count() == 1 and page.locator('.rule.on p').first.is_visible() and page.evaluate('document.activeElement.dataset.pick') == i
+    seen = {}
+    for way in ('c', 'r'):
+        page.click(f'[data-path={way}]')
+        assert page.evaluate('document.activeElement.dataset.path') == way
+        for i, text, _ in best:
+            if not page.locator(f'[data-pick={i}]').count():
+                continue
+            page.click(f'[data-pick={i}]')
+            assert page.locator(f'[data-pick={i}] b').inner_text() == text, i
+            assert page.locator('.rule [aria-expanded=true]').count() == 1 and page.locator('.rule.on p').first.is_visible() and page.evaluate('document.activeElement.dataset.pick') == i
+            seen.setdefault(way, set()).add(i)
+    ok('each path shows only its own rulebooks, and together they show all five', not seen['c'] & seen['r'] and len(seen['c'] | seen['r']) == 5)
+    page.click('[data-path=c]')
+    want_mix = page.evaluate("() => { const b = verdict().b, m = E.mix(stats, meta, params, b.id, b.ha); return m.rows.map(r => r.k); }")
+    ok('five choices by degree, ranked by the money each one moves', page.evaluate("() => [...document.querySelectorAll('[data-dial]')].map(i => i.dataset.dial)") == want_mix and len(want_mix) == 5)
+    before = page.locator('#mix-out').inner_text()
+    page.locator('[data-dial=share]').focus()
+    for _ in range(10):
+        page.keyboard.press('ArrowRight')
+    after = page.locator('#mix-out').inner_text()
+    ok('a slider works from the keyboard and changes the simulated result', after != before and 'your choices' in after and page.evaluate('document.activeElement.dataset.dial') == 'share')
+    page.click('#mix-reset')
+    ok('the starting choices come back', page.locator('#mix-out').inner_text() == before)
     ok('one tap on each of the five rulebooks explains its own return')
     ok('every rulebook carries a likely range', page.evaluate("() => [...document.querySelectorAll('.rule .v em')].every(e => / to /.test(e.textContent))"))
     returns = page.evaluate('() => E.plans(meta.stats, meta, E.defaults).map(o => o.methods[0].money.npv)')
@@ -148,7 +176,7 @@ with sync_playwright() as p:
     o = s['overlap_ha']
     ok('agreement causes add up to both sources', abs(sum(s['agreement_ha']) - (o['prodes'] + o['gfw'] - o['both'])) < .1)
     area = page.evaluate('() => { const b = bestOf(stats, params), q = band(stats, params, b); return { id: b.id, npv: b.money.npv, gain: q.gain, p95: q.npv.p95, text: usdS(b.money.npv) }; }')
-    ok('the verdict, checks, rulebooks and next steps follow the uploaded area', page.locator('.where').inner_text().startswith('one') and page.locator('#result h2').get_attribute('class') == rule(area) and area['text'] in page.locator('#result').inner_text() and page.locator('[data-pick]').count() == 5 and page.locator('#raise .ways li small').count() == 3 and page.locator('.rule').count() == 5 and ('no' in marks()) == (rule(area) != 'study'))
+    ok('the verdict, checks, rulebooks and next steps follow the uploaded area', page.locator('.where').inner_text().startswith('one') and page.locator('#result h2').get_attribute('class') == rule(area) and area['text'] in page.locator('#result').inner_text() and 2 <= page.locator('[data-pick]').count() <= 3 and page.locator('[data-dial]').count() == 5 and ('no' in marks()) == (rule(area) != 'study'))
     upload('hole.kml', kml(poly(A, HOLE)))
     ok('a hole is removed from the count', abs(state()['pixels'] / one - .64) < .001)
     msg = upload('twice.kml', kml(poly(A), poly(A)))
@@ -163,7 +191,8 @@ with sync_playwright() as p:
 
     # Rejected boundaries keep the previous result
     cases = {
-        'outside the municipality': ('x.kml', kml(poly(box(-60, -3, -59.9, -2.9))), 'outside Paragominas'),
+        'outside the tropics': ('x.kml', kml(poly(box(10, 45, 10.1, 45.1))), 'tropics'),
+        'too large': ('x.kml', kml(poly(box(-62, -5, -60, -3))), 'large'),
         'less than one map cell': ('x.kml', kml(poly(box(-47.7000, -3.1500, -47.69998, -3.14998))), 'smaller than one'),
         'crossed lines': ('x.kml', kml(poly('-47.75,-3.2 -47.65,-3.1 -47.65,-3.2 -47.75,-3.1 -47.75,-3.2')), 'crosses itself'),
         'open ring': ('x.kml', kml(poly('-47.75,-3.2 -47.65,-3.2 -47.65,-3.1 -47.75,-3.1')), 'not closed'),
@@ -220,23 +249,53 @@ with sync_playwright() as p:
     print('largest gap, hectares:', round(gap, 2))
     ok('uploading the municipal boundary gives the municipal totals', gap < 1)
 
+    # Land outside the case
+    msg = upload('congo.kml', kml(poly(box(24.95, .45, 25.05, .55))))
+    w = state()
+    ok('land in Central Africa is measured from the public maps', page.evaluate('mode') == 'world' and not page.locator('#status.error').count() and 10000 < w['area_ha'] < 14000 and w['forest_ha'] > 1000 and w['primary'])
+    ok('forest classes by distance add up to the standing forest', abs(sum(w['bins_ha']) - w['forest_ha']) < .1)
+    text = page.locator('main').evaluate('e => e.textContent')
+    ok('the result follows the new land and has no broken values', page.locator('.where').inner_text().startswith('congo') and not any(x in text for x in ('NaN', 'undefined', 'Infinity')))
+    for k in page.evaluate("() => [...document.querySelectorAll('[data-deep]')].map(d => d.dataset.deep)"):
+        if page.locator(f'[data-deep={k}]').is_visible():
+            deep(k)
+            page.wait_for_timeout(250)
+            x = page.locator(f'[data-deep={k}]').evaluate('e => e.textContent')
+            assert not any(y in x for y in ('NaN', 'undefined', 'Infinity')), k
+    ok('specialist sections open for land outside the case')
+    raw = export('json')
+    doc = json.loads(raw)
+    ok('exports for the new land carry its own sources and limits, the choices simulation and no boundary', 'Turubanova' in raw and 'IBGE' not in raw and doc['choices_simulation']['cases'] == 10000 and '"coordinates"' not in raw and '24.95' not in raw)
+    page.click('#reset')
+    ok('starting over returns to the empty page', page.locator('#tree > li.off').count() == 7)
+    page.click('#draw')
+    b = page.locator('#map').bounding_box()
+    at = lambda x, y: page.mouse.click(b['x'] + x * b['width'], b['y'] + y * b['height'])
+    page.evaluate("map.setView([-3.15, -47.7], 12)")
+    page.wait_for_timeout(600)
+    b = page.locator('#map').bounding_box()
+    for x, y in ((.4, .4), (.6, .4), (.6, .6), (.4, .6)):
+        at(x, y)
+        page.wait_for_timeout(350)
+    page.click('#finish')
+    page.wait_for_function("document.querySelector('.where')?.textContent.startsWith('Your land')", timeout=60000)
+    ok('land drawn on the map is analyzed', state()['pixels'] > 1000)
+
     # Privacy
     site = URL.split('/')[2]
     ok('nothing was sent: only GET requests, no body', all(a == 'GET' and not c for a, _, c in sent))
     hosts = {u.split('/')[2] for _, u, _ in sent if u.startswith('http')}
-    ok('outside requests go only to OpenStreetMap tiles', all(h == site or h.endswith('openstreetmap.org') for h in hosts))
+    ok('outside requests go only to OpenStreetMap tiles and the public satellite maps', all(h == site or h.endswith('openstreetmap.org') or h == 'storage.googleapis.com' for h in hosts))
 
     # Phone
     phone = browser.new_context(viewport={'width': 390, 'height': 844}, has_touch=True).new_page()
     phone.on('pageerror', lambda e: errors.append(str(e)))
     ready(phone)
     assert phone.evaluate('document.documentElement.scrollWidth') <= 390
-    phone.click('#sample')
-    phone.wait_for_function("document.querySelector('.where')?.textContent.startsWith('Example area')", timeout=60000)
     phone.evaluate("document.querySelectorAll('.deep').forEach(d => d.open = true)")
     phone.wait_for_timeout(1200)
     assert phone.evaluate('document.documentElement.scrollWidth') <= 390
-    ok('phone: no sideways scrolling, even with every section open, and the sample area works')
+    ok('phone: no sideways scrolling, even with every section open')
 
     # Memory: twelve analyses in a row
     for _ in range(12):

@@ -44,4 +44,19 @@ ok('clearing shares match the test on unseen years, not the fitted scores', () =
 });
 ok('value of knowing: never above knowing everything, and repeatable', () => { const w = E.worth(s, m, p, best.ha), z = E.worth(s, m, p, best.ha); assert.deepStrictEqual(w, z); for (const v of Object.values(w.each)) assert(v >= 0 && v <= w.all); assert(w.all > 0); });
 ok('a project can fail: about 8 in 44 cases prevent no clearing', () => assert(band.none >= 8 / 44 - .03));
+const X = E.mix(s, m, p, 'vm0048', best.ha), cell = (x, k) => X.rows.find(r => r.k === k).steps[x].mean;
+ok('choices simulation: repeatable, every case counted, ranked by the money it moves', () => {
+  assert.deepStrictEqual(X, E.mix(s, m, p, 'vm0048', best.ha)); assert.equal(X.cases, 10000); assert.equal(X.rows.length, 5);
+  for (let i = 1; i < 5; i++) assert(X.rows[i - 1].swing >= X.rows[i].swing);
+  for (const r of X.rows) { assert.equal(r.steps.length, 5); near(r.steps.reduce((a, q) => a + q.mean, 0) / 5, X.mean, .05); for (const q of r.steps) assert(q.p5 <= q.p50 && q.p50 <= q.p95); }
+});
+ok('choices move money the right way: price up, displacement, reserve and shared sales down', () => { assert(cell(4, 'cPrice') > cell(0, 'cPrice')); for (const k of ['displaced', 'buffer', 'share']) assert(cell(4, k) < cell(0, k), k); });
+ok('choices simulation also covers new forest', () => { const o = E.options(s, m, p).find(x => x.k === 'r'), z = E.mix(s, m, p, o.id, o.ha); assert.equal(z.rows.length, 5); assert(z.rows.every(r => r.steps.every(q => Number.isFinite(q.mean)))); });
+ok('sharing sales costs exactly that share', () => { const a = E.money('c', 'vm0048', 1000, 500, p), b = E.money('c', 'vm0048', 1000, 500, { ...p, share: 30 }); near(b.cost - a.cost, .3 * a.sales, 1e-9); assert(b.breakEven > a.breakEven); });
+const far = { primary: true, area_ha: 20000, forest_ha: 15000, regrow_ha: 2000, annual: new Array(26).fill(50), bins_ha: [1000, 2000, 3000, 4000, 5000], early: [.08, .04, .01, .004, .001], late: [.06, .03, .02, .002, .001], clearing: .8, farms: .7, wildfire: .1, cause: 3, biomass: 200, biomass_sd: .2, lon: 25, lat: 0, pixels: 20000 / .09 };
+ok('land outside the case: rate by hand, cut to the government record, and African growth', () => {
+  const w = E.place(far, m), r2 = E.compute(w.stats, w.meta, w.params), hand = far.bins_ha.reduce((a, h, i) => a + h * (far.early[i] + far.late[i]) / 2, 0) * .8 * .52;
+  near(r2.conservation.rate, hand, 1e-6); near(w.params.growth, 2.9 * .47, 1e-3); near(w.stats.candidate_open_ha, 1400, 1e-9);
+  const o = E.options(w.stats, w.meta, w.params)[0], q = E.band(w.stats, w.meta, w.params, o.id, o.ha); assert(q.npv.p5 < q.npv.p95); assert(E.place({ ...far, primary: false }, m).meta.map_fit[1] < .52);
+});
 console.log(n + ' engine checks passed');

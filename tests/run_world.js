@@ -1,0 +1,6 @@
+// Runs the browser's world reader in Node: node world_check.js cases.json
+const fs=require('fs'),vm=require('vm'),zlib=require('zlib'),path=require('path');const F=path.join(__dirname,'../codes/frontend/');
+const g={console,Uint8Array,Uint16Array,Uint32Array,Float32Array,DataView,Array,Math,Promise,Error,String,Infinity,postMessage(){},fetch:async(u,o)=>u.startsWith('http')?fetch(u,o):{ok:true,json:async()=>JSON.parse(fs.readFileSync(path.join(__dirname,'../outputs/site/dist/',u))),arrayBuffer:async()=>{const p=path.join(__dirname,'../outputs/site/dist/',u);if(!fs.existsSync(p))return new Uint8Array(3600*600*6).buffer;const b=zlib.gunzipSync(fs.readFileSync(p));return b.buffer.slice(b.byteOffset,b.byteOffset+b.length)}}};
+vm.createContext(g);const w=fs.readFileSync(F+'worker.js','utf8');vm.runInContext(w.slice(w.indexOf('function spansAt'),w.indexOf('function summarize')),g);vm.runInContext(fs.readFileSync(F+'world.js','utf8')+';this.measure=measure;this.windowOf=windowOf',g);
+(async()=>{const cases=JSON.parse(fs.readFileSync(process.argv[2])),out={};for(const [k,p] of Object.entries(cases)){const t=Date.now(),s=await g.measure(p);delete s.picture;s.ms=Date.now()-t;out[k]=s}
+process.stdout.write(JSON.stringify(out))})()

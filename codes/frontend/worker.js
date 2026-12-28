@@ -1,5 +1,5 @@
 /* Reads the 30 m grids once, on the first area analysis, and clips them to the polygons sent by the page. */
-importScripts('vendor/proj4.js');
+importScripts('vendor/proj4.js', 'world.js' + (self.location ? self.location.search : ''));
 let meta, project, grids = null;
 const NAMES = { land: 'land cover', prodes: 'PRODES clearing', gfw: 'tree cover loss', flags: 'land designations', risk: 'clearing risk', biomass: 'forest biomass', strata: 'matching groups', overlap: 'source agreement' };
 async function binary(name, size) {
@@ -66,6 +66,7 @@ function summarize(polygons, cellSize) {
 onmessage = async ({ data }) => {
   try {
     if (data.type === 'init') { meta = data.meta; project = proj4('EPSG:4326', meta.grid.proj4); postMessage({ type: 'ready' }); }
+    if (data.type === 'world') postMessage({ type: 'world', request: data.request, stats: await measure(data.polygons) });
     if (data.type === 'analyze') { await load(); postMessage({ type: 'analysis', request: data.request, stats: summarize(data.polygons, data.cellSize) }); }
   } catch (e) { postMessage({ type: 'error', request: data.request, message: e.message }); }
 };

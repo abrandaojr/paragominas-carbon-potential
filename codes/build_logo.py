@@ -1,4 +1,4 @@
-"""Draw the CarbonWorth AI mark: a hexagon (carbon ring) around a rising price line whose points are linked nodes.
+"""Draw the CarbonWorth AI mark: a hexagon (carbon ring) that holds land below and a rising price line of linked nodes above.
 
 Original geometry, no external asset. Writes the web icon and the 3840 x 2160 logo at 600 dpi.
 """
@@ -11,7 +11,9 @@ P = Path(__file__).resolve().parents[1]
 ROOT = P.parents[2]
 tok = json.loads((ROOT / 'shared/visual_identity/identity_tokens.json').read_text())['color']
 ACCENT = '#B4500F'
-NODES = [(18, 42), (28, 31), (36, 37), (43.5, 25)]
+NODES = [(18, 36), (28, 26.5), (36, 32), (43.5, 20)]
+curve = lambda a, b, c: [((1 - t) ** 2 * a[0] + 2 * t * (1 - t) * b[0] + t * t * c[0], (1 - t) ** 2 * a[1] + 2 * t * (1 - t) * b[1] + t * t * c[1]) for t in (i / 24 for i in range(25))]
+LAND = curve((9.5, 43), (21, 37.5), (32, 42)) + curve((32, 42), (43, 46.5), (54.5, 41)) + [(54.5, 45), (32, 57.8), (9.5, 45)]
 
 
 def mark(size, color, ss=6):
@@ -20,13 +22,13 @@ def mark(size, color, ss=6):
     d = ImageDraw.Draw(im)
     dot = lambda x, y, r, c: d.ellipse([(x - r) * k, (y - r) * k, (x + r) * k, (y + r) * k], fill=c)
     hexagon = [(32 + 28 * math.cos(math.radians(a)), 32 + 28 * math.sin(math.radians(a))) for a in range(-90, 270, 60)]
+    d.polygon([(x * k, y * k) for x, y in LAND], fill=ACCENT)
     for line, w in ((hexagon + hexagon[:1], 5), (NODES, 3.4)):
         d.line([(x * k, y * k) for x, y in line], fill=color, width=round(w * k))
     for x, y in hexagon:
         dot(x, y, 2.5, color)
-    for x, y in NODES[:-1]:
-        dot(x, y, 4.2, color)
-    dot(*NODES[-1], 5, ACCENT)
+    for x, y in NODES:
+        dot(x, y, 4.8 if (x, y) == NODES[-1] else 4, color)
     return im.resize((size, size), Image.LANCZOS)
 
 
