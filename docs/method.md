@@ -12,9 +12,9 @@ MapBiomas Collection 11 has one map per year from 1985 to 2025.
 
 | Class | Rule |
 |---|---|
-| Forest standing at least 10 years | Forest in every year 2015–2025 and no PRODES clearing in the period |
+| Forest standing at least 10 years | Forest in every year 2016–2025 and never mapped as cleared by PRODES |
 | Younger or recently disturbed forest | Forest in 2025 that fails the rule above |
-| Candidate pasture | Pasture in 2025, forest in an earlier year, and no forest or clearing in the last 10 years |
+| Candidate pasture | Pasture in 2025, once forest, no forest or clearing in 2016–2025, and fewer than 5 years mapped as native grassland, savanna or wetland |
 | Other pasture | Forest in the last 10 years, or no forest record since 1985 |
 
 Native grassland, savanna and wetland never enter the restoration count. Candidate pasture is not available land. Owners, cattle and food production are already there.
