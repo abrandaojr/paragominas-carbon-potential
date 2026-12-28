@@ -64,7 +64,7 @@ with sync_playwright() as p:
         return page.locator('#status').inner_text()
 
     def export(kind):
-        page.click('#tab-decide')
+        page.click('#tab-next')
         with page.expect_download() as d:
             page.click(f'[data-do={kind}]')
         return Path(d.value.path()).read_text(encoding='utf-8-sig')
@@ -74,22 +74,27 @@ with sync_playwright() as p:
     first = [u for _, u, _ in sent if '.bin.gz' in u]
     ok('page opens without an account and loads no analysis grid at first', not first)
     ok('no sign-in, password or key field', page.locator('input[type=password], input[type=email]').count() == 0)
-    for s in ('land', 'change', 'protect', 'restore', 'test', 'money', 'decide'):
+    for s in ('land', 'risk', 'credits', 'money', 'trust', 'next'):
         page.click('#tab-' + s)
         page.wait_for_timeout(150)
         assert page.locator('#panel h2').first.inner_text().strip()
-        body = page.locator('#panel').inner_text()
+        assert page.locator('#panel details[open]').count() == 0, 'details start closed'
+        body = page.locator('#panel').evaluate('e => e.textContent')
         assert not any(x in body for x in ('NaN', 'undefined', 'Infinity')), s
-    ok('all seven steps draw without broken values')
-    page.click('#tab-change')
+    ok('all six steps draw without broken values')
+    page.click('#tab-risk')
+    page.click('[data-deep=change] > summary')
+    page.wait_for_function("document.querySelector('.leaflet-image-layer').src.includes('map_overlap')")
+    ok('opening the source comparison shows its map')
     ok('source agreement shows every cause found', page.locator('.causes li').count() == sum(v > 0 for v in META['stats']['agreement_ha']))
     for k in ('prodes', 'gfw', 'overlap'):
         page.click(f'#panel [data-layer={k}]')
         page.wait_for_function(f"document.querySelector('.leaflet-image-layer').src.includes('map_{k}')")
     ok('map switches between PRODES, Global Forest Watch and agreement')
+    page.click('#tab-land')
     page.focus('#tab-land')
     page.keyboard.press('ArrowRight')
-    ok('steps move with the arrow keys', page.evaluate('document.activeElement.id') == 'tab-protect')
+    ok('steps move with the arrow keys', page.evaluate('document.activeElement.id') == 'tab-risk')
 
     # Accepted boundaries
     upload('one.kml', kml(poly(A)))
@@ -135,23 +140,24 @@ with sync_playwright() as p:
     # Assumptions and exports
     volumes = lambda: page.evaluate('() => allMethods().map(m => m.net)')
     base = volumes()
-    page.click('#tab-protect')
+    page.click('#tab-credits')
+    page.click('[data-deep=protect] > summary')
     page.click('.adjust summary')
-    page.fill('[data-p=effect]', '10')
+    page.locator('[data-p=effect]').first.fill('10')
     page.keyboard.press('Tab')
     page.wait_for_timeout(300)
     ok('changing an assumption changes the result', volumes() != base)
-    page.fill('[data-p=effect]', '900')
+    page.locator('[data-p=effect]').first.fill('900')
     page.keyboard.press('Tab')
     page.wait_for_timeout(200)
-    ok('an impossible assumption is refused with a message', 'Enter a value' in page.locator('.adjust .error-text').inner_text())
-    page.click('[data-do=defaults]')
+    ok('an impossible assumption is refused with a message', 'Enter a value' in page.locator('.adjust .error-text').first.inner_text())
+    page.locator('[data-do=defaults]').first.click()
     ok('defaults come back', volumes() == base)
-    page.click('.adjust summary') if page.locator('.adjust').get_attribute('open') is None else None
+    ok('open sections stay open after a change', page.locator('.adjust').first.get_attribute('open') is not None)
     page.select_option('[data-p=source]', 'gfw')
     page.wait_for_timeout(300)
     ok('switching the clearing record changes the baseline', volumes() != base)
-    page.click('[data-do=defaults]')
+    page.locator('[data-do=defaults]').first.click()
     raw = export('json')
     doc = json.loads(raw)
     text = json.dumps(doc).lower()
@@ -180,7 +186,7 @@ with sync_playwright() as p:
     phone = browser.new_context(viewport={'width': 390, 'height': 844}, has_touch=True).new_page()
     phone.on('pageerror', lambda e: errors.append(str(e)))
     ready(phone)
-    for s in ('land', 'change', 'protect', 'restore', 'test', 'money', 'decide'):
+    for s in ('land', 'risk', 'credits', 'money', 'trust', 'next'):
         phone.click('#tab-' + s)
         phone.wait_for_timeout(150)
         assert phone.evaluate('document.documentElement.scrollWidth') <= 390, s

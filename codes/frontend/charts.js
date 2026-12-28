@@ -14,10 +14,10 @@
     return wrap(w, h + 14 + rows.length * 27, s, rows.map(i => i.t + ': ' + f(i.v)).join('; '));
   }
   function years(w, annual, f, key, color, name, notes = {}) {
-    const ys = Object.keys(annual).map(Number).filter(y => y >= 2008), v = ys.map(y => annual[y][key]), top = Math.max(...v, 1), h = 150, b = 24, t = 24, bw = w / ys.length; let s = '';
+    const ys = Object.keys(annual).map(Number).filter(y => y >= 2008), v = ys.map(y => annual[y][key]), top = Math.max(...v, 1), h = 166, b = 24, t = 42, bw = w / ys.length; let s = '';
     s += T(0, 13, name, { b: 1, c: color });
     ys.forEach((y, i) => { const k = v[i] / top * (h - t - b); s += `<rect x="${i * bw}" y="${h - b - k}" width="${bw * .78}" height="${k}" fill="${color}"><title>${y}: ${f(v[i])}</title></rect>`; if ([2008, 2012, 2016, 2020, 2025].includes(y)) s += T(i ? i === ys.length - 1 ? i * bw + bw * .78 : i * bw + bw * .39 : 0, h - 6, y, { a: i ? i === ys.length - 1 ? 'end' : 'middle' : 'start', m: 1 }); });
-    const m = v.indexOf(Math.max(...v)), mx = m * bw + bw * .39; s += T(Math.max(4, mx + (m > ys.length * .6 ? -bw * .6 : bw * .6)), t + 11, f(v[m]) + ' in ' + ys[m], { a: m > ys.length * .6 ? 'end' : 'start' });
+    const m = v.indexOf(Math.max(...v)), mx = m * bw + bw * .39, end = mx < 60 ? 'start' : mx > w - 60 ? 'end' : 'middle'; s += T(end === 'start' ? m * bw : end === 'end' ? m * bw + bw * .78 : mx, t - 6, f(v[m]) + ' in ' + ys[m], { a: end });
     return wrap(w, h, s, name + ', largest value ' + f(v[m]) + ' in ' + ys[m]);
   }
   /* From physical potential to creditable volume */

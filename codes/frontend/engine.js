@@ -1,4 +1,4 @@
-/* StandScope AI accounting. Pure functions: the browser, the tests and the exports use the same code. */
+/* CarbonWorth AI accounting. Pure functions: the browser, the tests and the exports use the same code. */
 (function (root) {
   'use strict';
   const CO2 = 44 / 12, CF = 0.47, ROOT = 0.221, PASTURE = 16.1 * 0.47 * CO2;
@@ -162,5 +162,5 @@
     return { parameters: p, conservation: c, restoration: r, certified_units: null, marketable_units: null };
   }
   const api = { defaults, limits, ranges, labels, validate, compute, conservation, restoration, money, simulate, tornado, counterfactuals, synthetic, density, uncertainty, span, FEES, AUDIT, FIELD, PASTURE };
-  root.StandScope = api; if (typeof module !== 'undefined') module.exports = api;
+  root.CarbonWorth = api; if (typeof module !== 'undefined') module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

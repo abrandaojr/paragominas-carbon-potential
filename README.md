@@ -1,20 +1,21 @@
-# StandScope AI
+# CarbonWorth AI
 
-StandScope AI helps a carbon buyer decide whether public evidence justifies a paid project study in Paragominas, Pará, Brazil. It covers the whole municipality or any area uploaded as KML or KMZ. It needs no account, fee or installation.
+CarbonWorth AI helps a carbon buyer decide whether public evidence justifies a paid project study in Paragominas, Pará, Brazil. It covers the whole municipality or any area uploaded as KML or KMZ. It needs no account, fee or installation.
 
 **Open the tool:** https://abrandaojr.github.io/paragominas-carbon-potential/
 
 ## What it shows
 
-| Step | Question | Main result for the municipality |
+Each step shows one question, one picture and a short answer. The technical detail opens below it.
+
+| Step | Question | Answer for the municipality |
 |---|---|---|
-| Land | What is on the ground in 2025? | 968,634 hectares of forest at least 10 years old |
-| Change | Where do PRODES and Global Forest Watch agree, where not, and why? | 9% of the loss mapped by either source in 2016–2025 is in both |
-| Protect | What could conservation credit? | 939,000 tCO₂e in 6 years under VM0048 rules; zero under M002 |
-| Restore | What could restoration credit? | 2.35 to 4.27 million tCO₂e in 20 years, depending on the method |
-| Stress test | Would the baseline credit forest that nobody was going to clear? | A 2008–2013 average overstated 2014–2019 clearing by 161% |
-| Dollars | At what price does each method cover its costs? | US$26.03 to US$47.89 per credit, above 2026 market averages |
-| Decision | What evidence is missing? | Eight questions, each with a status and the next request |
+| Land | What is there? | 50 of every 100 hectares are forest at least 10 years old |
+| Risk | Is the forest being cleared? | 2,930 hectares a year in 2016–2025 (PRODES). The detail explains why PRODES and Global Forest Watch agree on only 9% of the mapped loss |
+| Credits | How many credits could it produce? | Protection: 939,000 in 6 years under VM0048, zero under M002. Restoration: 2.35 to 4.27 million in 20 years |
+| Money | Would the price cover the cost? | No. The five methods need at least US$26.03 per credit |
+| Trust | Can the forecast be wrong? | Yes. A past average was 2.6 times too high in 2014–2019 |
+| Next step | What should a buyer ask for? | Five documents, before any payment for credits |
 
 tCO₂e means metric tons of carbon dioxide equivalent. All credit volumes are screening scenarios. None is certified, and methods for the same land must not be added.
 

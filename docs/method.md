@@ -1,6 +1,6 @@
 # Method
 
-StandScope AI supports one decision: whether to pay for a project study. It does not establish eligibility, additionality, land rights or certification.
+CarbonWorth AI supports one decision: whether to pay for a project study. It does not establish eligibility, additionality, land rights or certification.
 
 ## Area accounting
 

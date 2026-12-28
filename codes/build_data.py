@@ -146,14 +146,14 @@ bw = transform_bounds(crs, 3857, *rasterio.transform.array_bounds(H, W, aff))
 w3 = 1800; h3 = round(w3 * (bw[3]-bw[1]) / (bw[2]-bw[0]))
 to = from_bounds(*bw, w3, h3)
 # Display classes. Every color is an entry of the MapBiomas Collection 11 palette, used as a color only.
-SHOW = {'land': {1: '3', 2: '4', 3: '15', 4: '50', 5: '21', 6: '39', 7: '11', 8: '33'}, 'prodes': {1: '50', 2: '32', 3: '30'},
+SHOW = {'simple': {1: '3', 2: '4', 3: '15'}, 'land': {1: '3', 2: '4', 3: '15', 4: '50', 5: '21', 6: '39', 7: '11', 8: '33'}, 'prodes': {1: '50', 2: '32', 3: '30'},
         'gfw': {1: '48', 2: '46', 3: '40', 4: '47'}, 'risk': {1: '84', 2: '15', 3: '32', 4: '30'}, 'overlap': {1: '5', 2: '7', 3: '32', 4: '15', 5: '35', 6: '46'}, 'screens': {1: '12', 2: '7', 3: '24', 4: '35', 5: '5'}}
 COLORS = {n: {k: legend[v].lower() for k, v in c.items()} for n, c in SHOW.items()}
 band = lambda x, edges: np.where(x > 0, np.digitize(x, edges) + 1, 0).astype('uint8')
 screens = np.zeros_like(land)
 for v, b in ((1, 8), (2, 16), (3, 32), (4, 2), (4, 4), (5, 1)):
     screens[bits & b > 0] = v
-for n, a in {'land': land, 'prodes': band(prodes, [14, 20]), 'gfw': band(np.where(gfw > 25, 0, gfw), [8, 16, 17]), 'risk': band(risk, [10, 18, 19]), 'overlap': np.array([0, 1, 2, 3, 3, 3, 4, 5, 6, 6, 6], 'uint8')[overlap], 'screens': screens}.items():
+for n, a in {'land': land, 'prodes': band(prodes, [14, 20]), 'gfw': band(np.where(gfw > 25, 0, gfw), [8, 16, 17]), 'risk': band(risk, [10, 18, 19]), 'simple': np.where(land <= 3, land, 0).astype('uint8'), 'overlap': np.array([0, 1, 2, 3, 3, 3, 4, 5, 6, 6, 6], 'uint8')[overlap], 'screens': screens}.items():
     d = np.zeros((h3, w3), 'uint8')
     reproject(a.astype('uint8'), d, src_transform=aff, src_crs=crs, dst_transform=to, dst_crs=3857, src_nodata=0, dst_nodata=0,
               resampling=Resampling.max if n in ('prodes', 'gfw') else Resampling.mode)
