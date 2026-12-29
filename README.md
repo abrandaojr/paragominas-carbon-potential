@@ -6,7 +6,7 @@ CarbonWorth AI is a prospecting tool. It shows whether a forest carbon project m
 
 ## What it shows
 
-The page opens with the problem: protecting the wrong forest for carbon credits loses money. It then works like a short feasibility note, with an answer in dollars and a decision tree of seven questions. The same page answers for any land. The question numbers stay the same, and the reader chooses a path: protect the forest or grow forest back. The rules, sources and doubts are in the section for specialists.
+The page gives an answer in dollars and a decision tree of seven questions. The reader chooses a path: protect the forest or grow forest back. Rules, sources and doubts are in the section for specialists.
 
 | Part | Question | Answer in the Paragominas case |
 |---|---|---|
