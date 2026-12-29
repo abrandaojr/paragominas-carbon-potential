@@ -8,8 +8,8 @@
 <meta name="theme-color" content="#173C34">
 <link rel="icon" type="image/png" href="icon.png">
 <link rel="preload" href="vendor/sourcesans3-semibold.ttf" as="font" type="font/ttf" crossorigin>
-<link rel="stylesheet" href="vendor/leaflet.css"><link rel="stylesheet" href="identity.css?v=0948c9c6b4"><link rel="stylesheet" href="style.css?v=0948c9c6b4">
-<script defer src="vendor/leaflet.js"></script><script defer src="engine.js?v=0948c9c6b4"></script><script defer src="charts.js?v=0948c9c6b4"></script><script defer src="app.js?v=0948c9c6b4"></script>
+<link rel="stylesheet" href="vendor/leaflet.css"><link rel="stylesheet" href="identity.css?v=3d4489d884"><link rel="stylesheet" href="style.css?v=3d4489d884">
+<script defer src="vendor/leaflet.js"></script><script defer src="engine.js?v=3d4489d884"></script><script defer src="charts.js?v=3d4489d884"></script><script defer src="app.js?v=3d4489d884"></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to the result</a>
@@ -25,7 +25,7 @@
     <div class="lead">
       <div id="result" tabindex="-1" aria-live="polite"></div>
       <div class="area-actions"><button class="button" id="draw" type="button">Draw on the map</button><label class="button second" id="drop" for="file"><span>Open a file</span><input id="file" type="file" accept=".kml,.kmz"></label><button id="case" type="button">See a case: Paragominas, Brazil</button><button id="reset" type="button" hidden>Start over</button></div>
-      <p class="small">Files can be KML or KMZ, the formats Google Earth saves. Your boundary stays on your device. The map servers see only which region you open.</p>
+      <p class="small">Files: KML or KMZ, the formats Google Earth saves. Your boundary stays on your device. The map servers see only which region you open.</p>
       <p id="status" role="status" aria-live="polite"></p>
     </div>
     <div class="tool">
@@ -39,13 +39,12 @@
 
   <section class="chapter pale" id="evidence"><div class="wrap">
     <h2>For specialists</h2>
-    <p class="say" id="evidence-note"></p>
     <div id="deep"></div>
     <div class="actions"><button type="button" class="button" data-do="print">Print or save as PDF</button><button type="button" data-do="csv">Spreadsheet (CSV)</button><button type="button" data-do="json">Full data (JSON)</button><button id="about" type="button">Methods and sources</button></div>
-    <p class="small">The JSON file and the printed report list sources, assumptions and limits. No file contains your boundary.</p>
+    <p class="small">The JSON file and the printed report also list the assumptions and limits. No file contains your boundary.</p>
   </div></section>
 </main>
-<footer><p><b>CarbonWorth AI</b> is a free prospecting tool with public data. It shows where a project study may be worth its cost. It does not predict income, certify credits, establish land or carbon rights, or give investment advice. No registry, standard body or data provider has reviewed or endorsed it.</p><p>Software, text and the clearing risk model were prepared with AI assistance. No independent human review has taken place. Data processed December 28, 2026.</p></footer>
+<footer><p><b>CarbonWorth AI</b> is a free prospecting tool with public data. It does not predict income, certify credits, establish land or carbon rights, or give investment advice. No registry, standard body or data provider has reviewed or endorsed it.</p><p>Software, text and the clearing risk model were prepared with AI assistance. No independent human review has taken place. Data processed December 28, 2026.</p></footer>
 <dialog id="methods" aria-labelledby="methods-title"><form method="dialog"><button aria-label="Close">Close</button></form><div id="methods-body"></div></dialog>
 <noscript>CarbonWorth AI needs JavaScript to read the map data in your browser.</noscript>
 </body></html>
